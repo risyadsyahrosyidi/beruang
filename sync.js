@@ -58,7 +58,7 @@
 
   function getPassphrase() {
     try {
-      return sessionStorage.getItem(PASSPHRASE_SESSION_KEY) || '';
+      return localStorage.getItem(PASSPHRASE_SESSION_KEY) || '';
     } catch (e) {
       return '';
     }
@@ -67,8 +67,8 @@
   function setPassphrase(pass) {
     try {
       const clean = String(pass || '');
-      if (clean) sessionStorage.setItem(PASSPHRASE_SESSION_KEY, clean);
-      else sessionStorage.removeItem(PASSPHRASE_SESSION_KEY);
+      if (clean) localStorage.setItem(PASSPHRASE_SESSION_KEY, clean);
+      else localStorage.removeItem(PASSPHRASE_SESSION_KEY);
     } catch (e) {
       // ignore
     }
