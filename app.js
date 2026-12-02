@@ -4571,20 +4571,32 @@
 
   document.addEventListener('DOMContentLoaded', init);
 
-   // Auto-Pull real-time: cek update dari pasangan tiap 15 detik & saat buka app
+// Auto-Pull real-time: tarik & terapkan update dari pasangan tiap 15 detik & saat buka app
 (function setupRealtimeAutoPull() {
   let isPulling = false;
   async function silentPull() {
-    if (isPulling || typeof Sync === 'undefined' || !Sync.isConfigured()) return;
-    // Jangan ganggu jika user sedang mengetik di kolom input
+    if (isPulling || !Sync.isConfigured()) return;
+    // Jangan ganggu jika user sedang mengetik atau sedang buka modal
     const tag = document.activeElement && document.activeElement.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const anyModalOpen = Array.from(document.querySelectorAll('.modal-backdrop')).some(
+      (m) => !m.classList.contains('hidden')
+    );
+    if (anyModalOpen) return;
 
     isPulling = true;
     try {
-      const res = await Sync.pullFromCloud({ silent: true });
-      if (res && res.ok && typeof renderAll === 'function') {
-        renderAll();
+      const res = await Sync.pullFromCloud();
+      if (res && res.ok && res.state) {
+        const nextState = normalizeState(res.state, true);
+        if (JSON.stringify(nextState) !== JSON.stringify(state)) {
+          state = nextState;
+          state.onboardingCompleted = true;
+          syncCalendarToStateMonth();
+          saveState(true);
+          populateCurrencyDropdowns();
+          renderAll();
+        }
       }
     } catch (e) {
       // Abaikan error jaringan sementara
@@ -4593,9 +4605,9 @@
     }
   }
 
+  setTimeout(silentPull, 2500);
   setInterval(silentPull, 15000);
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') silentPull();
   });
-})();
 })();
