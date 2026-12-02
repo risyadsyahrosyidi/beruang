@@ -4570,4 +4570,32 @@
   }
 
   document.addEventListener('DOMContentLoaded', init);
+
+   // Auto-Pull real-time: cek update dari pasangan tiap 15 detik & saat buka app
+(function setupRealtimeAutoPull() {
+  let isPulling = false;
+  async function silentPull() {
+    if (isPulling || typeof Sync === 'undefined' || !Sync.isConfigured()) return;
+    // Jangan ganggu jika user sedang mengetik di kolom input
+    const tag = document.activeElement && document.activeElement.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+
+    isPulling = true;
+    try {
+      const res = await Sync.pullFromCloud({ silent: true });
+      if (res && res.ok && typeof renderAll === 'function') {
+        renderAll();
+      }
+    } catch (e) {
+      // Abaikan error jaringan sementara
+    } finally {
+      isPulling = false;
+    }
+  }
+
+  setInterval(silentPull, 15000);
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') silentPull();
+  });
+})();
 })();
