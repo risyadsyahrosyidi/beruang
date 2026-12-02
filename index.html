@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BERUANG — Smart Couple Finance OS</title>
+  <meta
+    name="description"
+    content="BERUANG — Smart Money. Happier Together. All-in-one household wealth planner for couples: customizable allocation strategy, daily transactions with FX Lock, recurring bills, savings milestones, debt simulator, Fair Split, E2E Cloud Sync, and PIN Lock."
+  />
+
+  <!-- Google Fonts: Montserrat & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Montserrat:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- PWA Manifest & Icons -->
+  <link rel="manifest" href="manifest.json" />
+  <meta name="theme-color" content="#111111" />
+  <link rel="apple-touch-icon" href="icon-512.svg" />
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="icon-512.svg"
+  />
+
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Sticky Top Navigation Bar -->
+  <header class="topbar" role="banner">
+    <div class="container topbar-inner">
+      <div class="brand-group">
+        <a href="#" class="brand-link" aria-label="BERUANG Home">
+          <div class="brand-mark" aria-hidden="true">
+            <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="11.5" cy="12" r="4.8" fill="currentColor" />
+              <circle cx="28.5" cy="12" r="4.8" fill="currentColor" />
+              <circle cx="20" cy="22" r="11.5" fill="currentColor" />
+              <circle cx="16.2" cy="20.2" r="1.5" class="bear-cutout" />
+              <circle cx="23.8" cy="20.2" r="1.5" class="bear-cutout" />
+              <path
+                d="M16.8 24.4C16.8 23.1 18.2 22.3 20 22.3C21.8 22.3 23.2 23.1 23.2 24.4C23.2 25.8 21.8 27 20 27C18.2 27 16.8 25.8 16.8 24.4Z"
+                class="bear-cutout"
+              />
+            </svg>
+          </div>
+          <div class="brand-text">
+            <span class="brand-name">BERUANG</span>
+            <span class="brand-tagline" data-i18n="brandTagline">
+              Smart Money. Happier Together.
+            </span>
+          </div>
+        </a>
+      </div>
+
+      <div class="topbar-controls">
+        <!-- Live Rate Pill -> Opens Currency Converter Drawer -->
+        <button
+          type="button"
+          id="btnOpenConverter"
+          class="rate-pill"
+          title="Open Live Currency Converter"
+          aria-label="Open Live Currency Converter"
+        >
+          <span class="rate-dot" id="rateStatusDot"></span>
+          <span id="rateStatusText">Live rates</span>
+          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M7 16V4m0 0-4 4m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4" />
+          </svg>
+        </button>
+
+        <!-- Active Partner Switcher -->
+        <button
+          type="button"
+          id="btnActivePartner"
+          class="partner-pill"
+          title="Switch active partner"
+          aria-label="Switch active partner"
+        >
+          <span class="partner-pill-dot"></span>
+          <span class="partner-pill-prefix"><span data-i18n="header.activePartnerPrefix">Active</span>:</span>
+          <strong id="activePartnerLabel">Husband</strong>
+        </button>
+
+        <!-- Currency Switcher -->
+        <div class="control-select-wrap">
+          <label for="currencySelect" class="sr-only" data-i18n="header.currencyLabel">Currency</label>
+          <select id="currencySelect" class="control-select mono-num" aria-label="Currency"></select>
+        </div>
+
+        <!-- Privacy Mode Toggle (Blur Amounts) -->
+        <button type="button" id="btnPrivacyToggle" class="icon-btn" aria-label="Toggle privacy mode" title="Hide amounts">
+          <svg id="iconEyeOpen" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+            <circle cx="12" cy="12" r="3" />
+          </svg>
+          <svg id="iconEyeOff" class="icon-sm hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+            <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+            <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+            <line x1="2" y1="2" x2="22" y2="22" />
+          </svg>
+        </button>
+
+        <!-- Theme Toggle -->
+        <button type="button" id="btnThemeToggle" class="icon-btn" aria-label="Toggle color theme" title="Toggle theme">
+          <svg id="iconSun" class="icon-sm hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="4" />
+            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+          </svg>
+          <svg id="iconMoon" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+
+        <!-- Daily Actions + Consolidated More Menu (⋮) -->
+        <div class="topbar-actions">
+          <button type="button" id="btnInstallPwa" class="btn-primary btn-sm-h hidden" data-i18n="header.installApp">
+            Install App
+          </button>
+          <button type="button" id="btnOpenSyncModal" class="btn-ghost btn-sm sync-trigger-btn">
+            <span class="sync-dot" id="syncStatusDot"></span>
+            <span id="syncStatusLabel" data-i18n="header.syncBackup">Protect &amp; Sync Data</span>
+          </button>
+
+          <div class="more-menu-wrap" id="moreMenuWrap">
+            <button
+              type="button"
+              id="btnMoreMenu"
+              class="icon-btn"
+              aria-haspopup="true"
+              aria-expanded="false"
+              aria-label="More options"
+              title="More options"
+            >
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="currentColor">
+                <circle cx="12" cy="5" r="1.8" />
+                <circle cx="12" cy="12" r="1.8" />
+                <circle cx="12" cy="19" r="1.8" />
+              </svg>
+            </button>
+            <div class="more-dropdown hidden" id="moreMenuDropdown" role="menu">
+              <div class="more-menu-section">
+                <span class="more-menu-label" data-i18n="header.languageLabel">Language</span>
+                <div class="lang-switcher" role="group" aria-label="Language selector">
+                  <button type="button" class="lang-btn active" data-lang="en">EN</button>
+                  <button type="button" class="lang-btn" data-lang="id">ID</button>
+                  <button type="button" class="lang-btn" data-lang="cs">CS</button>
+                </div>
+              </div>
+              <div class="more-menu-divider"></div>
+              <button type="button" id="btnOpenCmdPalette" class="more-menu-item" role="menuitem">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z" />
+                </svg>
+                <span data-i18n="header.commandPalette">Quick Command (Ctrl+K)</span>
+              </button>
+              <button type="button" id="btnLockAppMenu" class="more-menu-item hidden" role="menuitem">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="11" width="18" height="11" rx="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+                <span data-i18n="header.lockNow">Lock App (PIN)</span>
+              </button>
+              <div class="more-menu-divider"></div>
+              <button type="button" id="btnExportCsv" class="more-menu-item" role="menuitem">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+                </svg>
+                <span data-i18n="header.exportCsv">Export CSV</span>
+              </button>
+              <button type="button" id="btnPrint" class="more-menu-item" role="menuitem">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M6 9V2h12v7M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+                  <rect x="6" y="14" width="12" height="8" />
+                </svg>
+                <span data-i18n="header.printReport">Print Summary</span>
+              </button>
+              <div class="more-menu-divider"></div>
+              <button type="button" id="btnResetDemo" class="more-menu-item" role="menuitem">
+                <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+                  <path d="M3 3v5h5" />
+                </svg>
+                <span data-i18n="header.resetSetupMenu">Reset / Setup...</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Primary Workspace Tab Navigation (Sibling of header so fixed bottom nav never collides on mobile < 768px) -->
+  <nav class="subnav" aria-label="Workspace sections">
+    <div class="container subnav-inner" role="tablist">
+      <button type="button" class="nav-tab active" role="tab" aria-selected="true" data-tab="overview">
+        <svg class="icon-xs nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="3" width="7" height="7" rx="1.5" />
+          <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          <rect x="3" y="14" width="7" height="7" rx="1.5" />
+        </svg>
+        <span class="nav-full-label" data-i18n="nav.overview">Overview &amp; Strategy</span>
+        <span class="nav-short-label" data-i18n="nav.shortOverview">Overview</span>
+      </button>
+
+      <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="transactions">
+        <svg class="icon-xs nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
+        </svg>
+        <span class="nav-full-label" data-i18n="nav.transactions">Transactions</span>
+        <span class="nav-short-label" data-i18n="nav.shortTransactions">History</span>
+        <span class="nav-badge mono-num" id="navBadgeTx">0</span>
+      </button>
+
+      <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="bills">
+        <svg class="icon-xs nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <rect x="3" y="4" width="18" height="18" rx="2" />
+          <path d="M16 2v4M8 2v4M3 10h18" />
+        </svg>
+        <span class="nav-full-label" data-i18n="nav.bills">Bills &amp; Calendar</span>
+        <span class="nav-short-label" data-i18n="nav.shortBills">Bills</span>
+        <span class="nav-badge mono-num hidden" id="navBadgeBills">0</span>
+      </button>
+
+      <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="goals">
+        <svg class="icon-xs nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="12" cy="12" r="10" />
+          <circle cx="12" cy="12" r="6" />
+          <circle cx="12" cy="12" r="2" />
+        </svg>
+        <span class="nav-full-label" data-i18n="nav.goals">Goals &amp; Debt</span>
+        <span class="nav-short-label" data-i18n="nav.shortGoals">Goals</span>
+      </button>
+
+      <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="couple">
+        <svg class="icon-xs nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+          <circle cx="9" cy="7" r="4" />
+          <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+          <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+        </svg>
+        <span class="nav-full-label" data-i18n="nav.couple">Couple Hub</span>
+        <span class="nav-short-label" data-i18n="nav.shortCouple">Couple</span>
+        <span class="nav-badge badge-alert mono-num hidden" id="navBadgeApprovals">0</span>
+      </button>
+    </div>
+  </nav>
+
+  <main class="container main-content" role="main">
+    <!-- Persistent Hero Period Row -->
+    <section class="hero-row">
+      <div class="hero-copy">
+        <p class="eyebrow" data-i18n="hero.eyebrow">SMART COUPLE FINANCE OS · ALL-IN-ONE WEALTH PLANNER</p>
+        <h1 class="hero-title" data-i18n="hero.greeting">Master Your Money as a Team.</h1>
+        <p class="hero-subtitle" data-i18n="hero.subtitle">
+          Turn monthly chaos into effortless clarity. Customize your budget strategy, split fairly, crush debt, and grow wealth—all in one private space.
+        </p>
+      </div>
+      <div class="hero-meta">
+        <span class="meta-label" data-i18n="hero.monthLabel">Active Budget Period</span>
+        <div class="period-controls">
+          <input type="month" id="budgetMonthInput" class="month-picker mono-num" aria-label="Active budget month" />
+          <button type="button" id="btnCopyLastMonth" class="btn-ghost btn-sm" data-i18n="header.copyLastMonth">
+            Copy Last Month
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- Persistent Real-Time Financial Health Banner with Reactive Bear Mascot -->
+    <section id="healthAlertBanner" class="alert-banner alert-healthy" role="status" aria-live="polite">
+      <div class="alert-left">
+        <div class="alert-mascot" id="alertMascotSlot" aria-hidden="true"></div>
+        <div class="alert-body">
+          <div class="alert-title-row">
+            <h2 class="alert-title" id="alertTitle">Healthy Cashflow</h2>
+            <span class="alert-badge mono-num" id="alertUsageBadge">0%</span>
+          </div>
+          <p class="alert-desc" id="alertDesc"></p>
+          <p class="alert-extra hidden" id="alertExtra"></p>
+        </div>
+      </div>
+      <div class="alert-right">
+        <div class="alert-meter-wrap">
+          <div class="alert-meter-track">
+            <div class="alert-meter-fill" id="alertMeterFill" style="width: 0%"></div>
+          </div>
+          <div class="alert-meter-ticks mono-num">
+            <span class="tick-0">0%</span>
+            <span class="tick-50">50%</span>
+            <span class="tick-80">80%</span>
+            <span class="tick-100">100%</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 30-Day Local Backup Reminder Banner (Subtle, only shown for Local-Only users after 30 days) -->
+    <section id="backupReminderBanner" class="backup-reminder-banner hidden" role="status">
+      <div class="backup-reminder-copy">
+        <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+        </svg>
+        <span data-i18n="backupReminder.text">
+          Local-only reminder: It has been over 30 days since your last backup. Export a JSON backup to keep your household history safe.
+        </span>
+      </div>
+      <div class="backup-reminder-actions">
+        <button type="button" id="btnReminderBackup" class="btn-primary btn-sm-h" data-i18n="backupReminder.actionBtn">
+          Backup JSON Now
+        </button>
+        <button type="button" id="btnReminderSnooze" class="btn-ghost btn-sm" data-i18n="backupReminder.snoozeBtn">
+          Remind in 7d
+        </button>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         TAB 1: OVERVIEW, SMART ALLOCATION STRATEGY, PLANNED VS ACTUAL & INSIGHTS
+         ==================================================================== -->
+    <div id="tab-overview" class="tab-panel active">
+      <!-- Row 1: Couple Household Income + 4 Executive KPIs -->
+      <section class="grid-top">
+        <article class="card income-card">
+          <div class="card-header">
+            <div>
+              <h2 class="card-title" data-i18n="income.title">Household Income</h2>
+              <p class="card-subtitle" data-i18n="income.subtitle">Combined monthly take-home pay</p>
+            </div>
+            <span class="pill-mono" id="activeCurrencyBadge">USD</span>
+          </div>
+
+          <div class="income-rows">
+            <div class="income-row">
+              <div class="income-partner-head">
+                <input type="text" id="partner1Name" class="inline-name-input" maxlength="24" aria-label="Partner 1 Name" />
+                <div class="partner-meta-right">
+                  <label class="payday-mini" title="Payday">
+                    <span data-i18n="income.paydayLabel">Payday</span>
+                    <input type="number" id="partner1Payday" class="payday-num mono-num" min="1" max="28" value="25" aria-label="Partner 1 Payday" />
+                  </label>
+                  <span class="share-chip mono-num" id="partner1Share">56%</span>
+                </div>
+              </div>
+              <div class="currency-input-wrap">
+                <span class="currency-prefix mono-num" data-currency-symbol>$</span>
+                <input type="number" id="partner1Income" class="num-input mono-num" min="0" step="any" placeholder="0" aria-label="Partner 1 monthly income" />
+              </div>
+            </div>
+
+            <div class="income-row">
+              <div class="income-partner-head">
+                <input type="text" id="partner2Name" class="inline-name-input" maxlength="24" aria-label="Partner 2 Name" />
+                <div class="partner-meta-right">
+                  <label class="payday-mini" title="Payday">
+                    <span data-i18n="income.paydayLabel">Payday</span>
+                    <input type="number" id="partner2Payday" class="payday-num mono-num" min="1" max="28" value="28" aria-label="Partner 2 Payday" />
+                  </label>
+                  <span class="share-chip mono-num" id="partner2Share">44%</span>
+                </div>
+              </div>
+              <div class="currency-input-wrap">
+                <span class="currency-prefix mono-num" data-currency-symbol>$</span>
+                <input type="number" id="partner2Income" class="num-input mono-num" min="0" step="any" placeholder="0" aria-label="Partner 2 monthly income" />
+              </div>
+            </div>
+
+            <div class="income-row">
+              <div class="income-partner-head">
+                <span class="income-static-label" data-i18n="income.extraLabel">Side / Passive Income</span>
+                <span class="share-chip mono-num" id="extraShare">0%</span>
+              </div>
+              <div class="currency-input-wrap">
+                <span class="currency-prefix mono-num" data-currency-symbol>$</span>
+                <input type="number" id="extraIncome" class="num-input mono-num" min="0" step="any" placeholder="0" aria-label="Additional household income" />
+              </div>
+            </div>
+          </div>
+
+          <div class="income-total-box">
+            <div>
+              <span class="income-total-label" data-i18n="income.totalLabel">Total Monthly Income</span>
+              <p class="income-auto-note" data-i18n="income.autoNote">
+                Every change updates your allocation targets instantly.
+              </p>
+            </div>
+            <div class="income-total-value mono-num" id="totalIncomeDisplay">$0.00</div>
+          </div>
+        </article>
+
+        <!-- Executive KPI Grid -->
+        <div class="kpi-grid">
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label" data-i18n="kpi.totalExpenses">Planned vs Actual Spending</span>
+              <span class="kpi-pill mono-num" id="kpiExpensePct">0%</span>
+            </div>
+            <div class="kpi-value mono-num" id="kpiTotalExpenses">$0.00</div>
+            <div class="kpi-bar">
+              <div class="kpi-bar-fill" id="kpiExpenseBar" style="width: 0%"></div>
+            </div>
+            <div class="kpi-foot">
+              <strong class="kpi-sub-strong mono-num" id="kpiActualMeta">Actual spent: $0.00</strong>
+              <span id="kpiPaidMeta">0 of 0 paid</span>
+            </div>
+          </article>
+
+          <article class="card kpi-card kpi-balance" id="kpiBalanceCard">
+            <div class="kpi-top">
+              <span class="kpi-label" data-i18n="kpi.netBalance">Remaining Cashflow</span>
+              <span class="kpi-status-tag" id="kpiBalanceTag">Safe Surplus</span>
+            </div>
+            <div class="kpi-value mono-num" id="kpiNetBalance">$0.00</div>
+            <div class="kpi-foot">
+              <span id="kpiBalanceSub"></span>
+              <strong class="kpi-sub-strong mono-num" id="kpiActualLeft"></strong>
+            </div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label" data-i18n="kpi.annualProjection">Projected Annual Savings</span>
+              <label class="kpi-return-pill" title="Estimated annual compound return %">
+                <span class="kpi-return-label" data-i18n="kpi.returnLabel">Est. return %/yr</span>
+                <input
+                  type="number"
+                  id="expectedReturnInput"
+                  class="kpi-return-input mono-num no-privacy-blur"
+                  min="0"
+                  max="30"
+                  step="0.5"
+                  value="6"
+                  aria-label="Estimated annual return percentage"
+                />
+                <span class="mono-num">%</span>
+              </label>
+            </div>
+            <div class="kpi-value mono-num" id="kpiAnnualSavings">$0.00</div>
+            <div class="kpi-foot">
+              <span data-i18n="kpi.annualSub">Savings goals + surplus × 12 mo</span>
+              <strong class="mono-num kpi-sub-strong" id="kpiFiveYear"></strong>
+            </div>
+          </article>
+
+          <article class="card kpi-card">
+            <div class="kpi-top">
+              <span class="kpi-label" data-i18n="kpi.harmonyScore">Financial Harmony</span>
+              <span class="kpi-pill mono-num no-privacy-blur">/ 100</span>
+            </div>
+            <div class="kpi-value mono-num no-privacy-blur" id="kpiHarmonyScore">100</div>
+            <div class="kpi-bar">
+              <div class="kpi-bar-fill" id="kpiHarmonyBar" style="width: 100%"></div>
+            </div>
+            <div class="kpi-foot">
+              <strong class="kpi-sub-strong mono-num no-privacy-blur" id="kpiEfRunway">Emergency runway: 0.0 mo</strong>
+              <span data-i18n="kpi.harmonySub">Budget discipline &amp; cashflow health</span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Row 2: Smart Allocation Strategy Studio + Visual Donut -->
+      <section class="grid-strategy">
+        <article class="card formula-card">
+          <div class="card-header formula-header">
+            <div>
+              <h2 class="card-title" data-i18n="formula.title">Smart Allocation Strategy</h2>
+              <p class="card-subtitle" data-i18n="formula.subtitle">
+                Adjust percentages anytime — nominal limits recalculate automatically.
+              </p>
+            </div>
+            <div class="preset-group" role="group" aria-label="Allocation presets">
+              <button type="button" class="preset-btn active" data-preset="50-30-20" data-i18n="formula.presetClassic">
+                50/30/20 Classic
+              </button>
+              <button type="button" class="preset-btn" data-preset="55-25-20" data-i18n="formula.presetNewlywed">
+                55/25/20 Newlywed
+              </button>
+              <button type="button" class="preset-btn" data-preset="45-25-30" data-i18n="formula.presetFreedom">
+                45/25/30 Fast Freedom
+              </button>
+            </div>
+          </div>
+
+          <div class="ratio-ribbon" aria-hidden="true">
+            <div class="ribbon-seg seg-primary" id="ribbonPrimary" style="width: 50%"></div>
+            <div class="ribbon-seg seg-secondary" id="ribbonSecondary" style="width: 30%"></div>
+            <div class="ribbon-seg seg-tertiary" id="ribbonTertiary" style="width: 20%"></div>
+          </div>
+
+          <div class="ribbon-meta">
+            <span class="mono-num" id="totalPctIndicator">Total Allocation: 100%</span>
+            <span class="muted-hint" data-i18n="formula.mustEqual100">Percentages auto-balance to 100%</span>
+          </div>
+
+          <div class="pillar-grid">
+            <!-- Primary -->
+            <div class="pillar-box" id="pillarCardPrimary">
+              <div class="pillar-head">
+                <div class="pillar-title-wrap">
+                  <span class="swatch swatch-primary"></span>
+                  <div>
+                    <h3 class="pillar-name" data-i18n="tiers.primary.fullName">Primary · Essential Needs</h3>
+                    <p class="pillar-desc" data-i18n="tiers.primary.shortDesc">Housing, utilities, groceries, transport &amp; health</p>
+                  </div>
+                </div>
+                <span class="pillar-status-badge" id="pillarBadgePrimary">On Track</span>
+              </div>
+              <div class="pillar-slider-row">
+                <input type="range" id="sliderPrimary" class="mono-slider" min="10" max="80" step="1" value="50" aria-label="Primary percentage" />
+                <div class="pct-input-box">
+                  <input type="number" id="inputPctPrimary" class="pct-input mono-num" min="0" max="100" step="1" value="50" aria-label="Primary percentage number" />
+                  <span class="pct-symbol">%</span>
+                </div>
+              </div>
+              <div class="pillar-numbers">
+                <div class="pillar-stat">
+                  <span class="stat-label" data-i18n="formula.allocatedCap">Target Budget</span>
+                  <strong class="stat-val mono-num" id="primaryTarget">$0.00</strong>
+                </div>
+                <div class="pillar-stat">
+                  <span class="stat-label" data-i18n="formula.actualSpent">Planned / Actual</span>
+                  <strong class="stat-val mono-num" id="primaryActual">$0.00</strong>
+                </div>
+                <div class="pillar-stat">
+                  <span class="stat-label" id="primaryRemLabel" data-i18n="formula.leftInPillar">Remaining</span>
+                  <strong class="stat-val mono-num" id="primaryRemaining">$0.00</strong>
+                </div>
+              </div>
+              <div class="pillar-progress-track">
+                <div class="pillar-progress-fill fill-primary" id="primaryProgress" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Secondary -->
+            <div class="pillar-box" id="pillarCardSecondary">
+              <div class="pillar-head">
+                <div class="pillar-title-wrap">
+                  <span class="swatch swatch-secondary"></span>
+                  <div>
+                    <h3 class="pillar-name" data-i18n="tiers.secondary.fullName">Secondary · Lifestyle &amp; Wants</h3>
+                    <p class="pillar-desc" data-i18n="tiers.secondary.shortDesc">Entertainment, dining out, home comfort &amp; leisure</p>
+                  </div>
+                </div>
+                <span class="pillar-status-badge" id="pillarBadgeSecondary">On Track</span>
+              </div>
+              <div class="pillar-slider-row">
+                <input type="range" id="sliderSecondary" class="mono-slider" min="5" max="70" step="1" value="30" aria-label="Secondary percentage" />
+                <div class="pct-input-box">
+                  <input type="number" id="inputPctSecondary" class="pct-input mono-num" min="0" max="100" step="1" value="30" aria-label="Secondary percentage number" />
+                  <span class="pct-symbol">%</span>
+                </div>
+              </div>
+              <div class="pillar-numbers">
+                <div class="pillar-stat">
+                  <span class="stat-label" data-i18n="formula.allocatedCap">Target Budget</span>
+                  <strong class="stat-val mono-num" id="secondaryTarget">$0.00</strong>
+                </div>
+                <div class="pillar-stat">
+                  <span class="stat-label" data-i18n="formula.actualSpent">Planned / Actual</span>
+                  <strong class="stat-val mono-num" id="secondaryActual">$0.00</strong>
+                </div>
+                <div class="pillar-stat">
+                  <span class="stat-label" id="secondaryRemLabel" data-i18n="formula.leftInPillar">Remaining</span>
+                  <strong class="stat-val mono-num" id="secondaryRemaining">$0.00</strong>
+                </div>
+              </div>
+              <div class="pillar-progress-track">
+                <div class="pillar-progress-fill fill-secondary" id="secondaryProgress" style="width: 0%"></div>
+              </div>
+            </div>
+
+            <!-- Tertiary -->
+            <div class="pillar-box" id="pillarCardTertiary">
+              <div class="pillar-head">
+                <div class="pillar-title-wrap">
+                  <span class="swatch swatch-tertiary"></span>
+                  <div>
+                    <h3 class="pillar-name" data-i18n="tiers.tertiary.fullName">Tertiary · Savings &amp; Future Goals</h3>
+                    <p class="pillar-desc" data-i18n="tiers.tertiary.shortDesc">Emergency fund, investments, travel &amp; aspirations</p>
+                  </div>
+                </div>
+                <span class="pillar-status-badge" id="pillarBadgeTertiary">On Track</span>
+              </div>
+              <div class="pillar-slider-row">
+                <input type="range" id="sliderTertiary" class="mono-slider" min="5" max="70" step="1" value="20" aria-label="Tertiary percentage" />
+                <div class="pct-input-box">
+                  <input type="number" id="inputPctTertiary" class="pct-input mono-num" min="0" max="100" step="1" value="20" aria-label="Tertiary percentage number" />
+                  <span class="pct-symbol">%</span>
+                </div>
+              </div>
+              <div class="pillar-numbers">
+                <div class="pillar-stat">
+                  <span class="stat-label" data-i18n="formula.allocatedCap">Target Budget</span>
+                  <strong class="stat-val mono-num" id="tertiaryTarget">$0.00</strong>
+                </div>
+                <div class="pillar-stat">
+                  <span class="stat-label" data-i18n="formula.actualSpent">Planned / Actual</span>
+                  <strong class="stat-val mono-num" id="tertiaryActual">$0.00</strong>
+                </div>
+                <div class="pillar-stat">
+                  <span class="stat-label" id="tertiaryRemLabel" data-i18n="formula.leftInPillar">Remaining</span>
+                  <strong class="stat-val mono-num" id="tertiaryRemaining">$0.00</strong>
+                </div>
+              </div>
+              <div class="pillar-progress-track">
+                <div class="pillar-progress-fill fill-tertiary" id="tertiaryProgress" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- Side Column: Clean Allocation Donut Card (Converter moved to Slide-Over Drawer) -->
+        <div class="side-stack">
+          <article class="card chart-card chart-card-solo">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" data-i18n="chart.title">Real-Time Allocation Overview</h2>
+                <p class="card-subtitle" data-i18n="chart.subtitle">Live breakdown of your household cashflow</p>
+              </div>
+              <button type="button" class="btn-ghost btn-sm" id="btnOpenConverterFromOverview" data-i18n="converter.title">
+                Live Currency Converter
+              </button>
+            </div>
+            <div class="donut-layout donut-layout-stacked">
+              <div class="donut-svg-wrap donut-svg-lg">
+                <svg viewBox="0 0 200 200" class="donut-svg" id="donutSvg" role="img" aria-label="Spending distribution chart">
+                  <circle class="donut-bg" cx="100" cy="100" r="76" />
+                  <g id="donutSegments" transform="rotate(-90 100 100)"></g>
+                </svg>
+                <div class="donut-center">
+                  <span class="donut-center-label" id="donutCenterLabel">Planned</span>
+                  <strong class="donut-center-value mono-num" id="donutCenterPct">0%</strong>
+                </div>
+              </div>
+              <ul class="donut-legend" id="donutLegend"></ul>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- Row 3 (Module 8): Collapsible Smart Financial Insights Engine -->
+      <section class="card insights-engine-card collapsible-card" data-section="insights">
+        <div class="card-header collapsible-header">
+          <div>
+            <h2 class="card-title" data-i18n="smartInsights.title">Smart Financial Insights</h2>
+            <p class="card-subtitle" data-i18n="smartInsights.subtitle">
+              Automated rule-based analysis of your real-time household trends, goals, and discipline.
+            </p>
+          </div>
+          <div class="header-btn-group">
+            <span class="pill-mono" data-i18n="smartInsights.badgeAuto">LIVE ANALYSIS</span>
+            <button type="button" class="collapse-btn" data-collapse-toggle="insights" aria-expanded="true" aria-label="Collapse section">
+              <svg class="icon-sm collapse-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="collapsible-body" id="collapseBody-insights">
+          <div class="smart-insights-grid" id="smartInsightsGrid"></div>
+        </div>
+      </section>
+
+      <!-- Row 3.5 (v3 Feature 2.3): Collapsible Multi-Month Cashflow Trend Chart -->
+      <section class="card trend-card collapsible-card" data-section="trend">
+        <div class="expenses-header collapsible-header">
+          <div>
+            <h2 class="card-title" data-i18n="trend.title">Multi-Month Cashflow Trend</h2>
+            <p class="card-subtitle" data-i18n="trend.subtitle">
+              Compare monthly income, actual spending, and net savings across time.
+            </p>
+          </div>
+          <div class="header-btn-group">
+            <div class="preset-group" role="group" aria-label="Trend range">
+              <button type="button" class="preset-btn active" data-trend-range="6" data-i18n="trend.range6">6 Months</button>
+              <button type="button" class="preset-btn" data-trend-range="12" data-i18n="trend.range12">12 Months</button>
+            </div>
+            <button type="button" class="collapse-btn" data-collapse-toggle="trend" aria-expanded="true" aria-label="Collapse section">
+              <svg class="icon-sm collapse-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="collapsible-body" id="collapseBody-trend">
+          <div class="trend-legend">
+            <span class="cal-legend-item"><i class="trend-swatch sw-income"></i><span data-i18n="trend.legendIncome">Income</span></span>
+            <span class="cal-legend-item"><i class="trend-swatch sw-actual"></i><span data-i18n="trend.legendActual">Actual Spend</span></span>
+            <span class="cal-legend-item"><i class="trend-swatch sw-savings"></i><span data-i18n="trend.legendSavings">Net Savings</span></span>
+          </div>
+          <div class="trend-chart-wrap" id="trendChartWrap"></div>
+          <div class="trend-summary-bar" id="trendSummaryBar"></div>
+        </div>
+      </section>
+
+      <!-- Row 4 (Module 2): Collapsible Planned vs Actual Spending Comparison -->
+      <section class="card pva-card collapsible-card" data-section="pva">
+        <div class="expenses-header collapsible-header">
+          <div>
+            <h2 class="card-title" data-i18n="pva.title">Planned vs Actual Spending</h2>
+            <p class="card-subtitle" data-i18n="pva.subtitle">
+              Compare your monthly budget plan against real daily transactions per category.
+            </p>
+          </div>
+          <div class="header-btn-group">
+            <button type="button" class="btn-primary btn-sm-h" id="btnQuickLogFromPva">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <span data-i18n="pva.logQuickBtn">Log Expense Now</span>
+            </button>
+            <button type="button" class="collapse-btn" data-collapse-toggle="pva" aria-expanded="true" aria-label="Collapse section">
+              <svg class="icon-sm collapse-chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m6 9 6 6 6-6" />
+              </svg>
+            </button>
+          </div>
+        </div>
+        <div class="collapsible-body" id="collapseBody-pva">
+          <div class="pva-summary-strip" id="pvaSummaryStrip"></div>
+          <div class="pva-grid" id="pvaCategoryGrid"></div>
+        </div>
+      </section>
+
+      <!-- Row 5: Editable Monthly Budget Plan Table -->
+      <section class="card expenses-card">
+        <div class="expenses-header">
+          <div>
+            <h2 class="card-title" data-i18n="expenses.title">Monthly Budget Plan (Editable)</h2>
+            <p class="card-subtitle" data-i18n="expenses.subtitle">
+              Edit planned amounts or percentages directly — everything syncs in real time.
+            </p>
+          </div>
+          <div class="header-btn-group">
+            <button type="button" id="btnSyncBillsDebts" class="btn-ghost" data-i18n="common.syncToBudgetBtn">
+              Sync Bills &amp; Debts
+            </button>
+            <button type="button" id="btnOpenAddModal" class="btn-primary">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <span data-i18n="expenses.addBtn">Add Budget Item</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="expenses-toolbar">
+          <div class="filter-tabs" role="tablist" aria-label="Filter by financial tier">
+            <button type="button" class="filter-tab active" data-tier-filter="all" data-i18n="expenses.filterAll">All</button>
+            <button type="button" class="filter-tab" data-tier-filter="primary" data-i18n="tiers.primary.name">Primary</button>
+            <button type="button" class="filter-tab" data-tier-filter="secondary" data-i18n="tiers.secondary.name">Secondary</button>
+            <button type="button" class="filter-tab" data-tier-filter="tertiary" data-i18n="tiers.tertiary.name">Tertiary</button>
+          </div>
+
+          <div class="toolbar-right">
+            <div class="status-pills" role="group" aria-label="Filter by payment status">
+              <button type="button" class="mini-pill active" data-paid-filter="all" data-i18n="expenses.filterAll">All</button>
+              <button type="button" class="mini-pill" data-paid-filter="paid" data-i18n="expenses.filterPaid">Paid</button>
+              <button type="button" class="mini-pill" data-paid-filter="unpaid" data-i18n="expenses.filterUnpaid">Unpaid</button>
+            </div>
+            <div class="search-wrap">
+              <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="11" cy="11" r="8" />
+                <path d="m21 21-4.3-4.3" />
+              </svg>
+              <input type="search" id="expenseSearch" class="search-input" placeholder="Search categories or items..." aria-label="Search expenses" />
+            </div>
+          </div>
+        </div>
+
+        <div class="table-scroll">
+          <table class="expense-table">
+            <thead>
+              <tr>
+                <th class="col-check" data-i18n="expenses.colStatus">Paid</th>
+                <th data-i18n="expenses.colItem">Category &amp; Item</th>
+                <th data-i18n="expenses.colTier">Tier</th>
+                <th data-i18n="expenses.colPayer">Payer</th>
+                <th class="align-right" data-i18n="expenses.colPct">% of Income</th>
+                <th class="align-right" data-i18n="expenses.colAmount">Planned Budget</th>
+                <th class="align-right" data-i18n="expenses.colActual">Actual Spent</th>
+                <th class="col-actions"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody id="expenseTableBody"></tbody>
+            <tfoot>
+              <tr class="summary-row">
+                <td colspan="4" id="expenseSummaryLabel">Showing 0 items · Subtotal</td>
+                <td class="align-right mono-num" id="expenseSummaryPct">0.0%</td>
+                <td class="align-right mono-num" id="expenseSummaryAmount">$0.00</td>
+                <td class="align-right mono-num" id="expenseSummaryActual">$0.00</td>
+                <td></td>
+              </tr>
+            </tfoot>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- ====================================================================
+         TAB 2 (MODULE 1): TRANSACTION HISTORY & DAILY EXPENSE TRACKER
+         ==================================================================== -->
+    <div id="tab-transactions" class="tab-panel">
+      <section class="kpi-strip-4">
+        <article class="card kpi-mini">
+          <span class="kpi-label" data-i18n="transactions.kpiCount">Transactions This Month</span>
+          <strong class="kpi-mini-val mono-num" id="txKpiCount">0</strong>
+        </article>
+        <article class="card kpi-mini">
+          <span class="kpi-label" data-i18n="transactions.kpiSpent">Actual Spent This Month</span>
+          <strong class="kpi-mini-val mono-num" id="txKpiSpent">$0.00</strong>
+        </article>
+        <article class="card kpi-mini">
+          <span class="kpi-label" data-i18n="transactions.kpiAvg">Daily Average Spend</span>
+          <strong class="kpi-mini-val mono-num" id="txKpiAvg">$0.00</strong>
+        </article>
+        <article class="card kpi-mini">
+          <span class="kpi-label" data-i18n="transactions.kpiPending">Pending Partner Approval</span>
+          <strong class="kpi-mini-val mono-num" id="txKpiPending">0</strong>
+        </article>
+      </section>
+
+      <section class="card expenses-card">
+        <div class="expenses-header">
+          <div>
+            <h2 class="card-title" data-i18n="transactions.title">Transaction History &amp; Daily Expense Tracker</h2>
+            <p class="card-subtitle" data-i18n="transactions.subtitle">
+              Record every actual purchase to see exactly where your household money goes.
+            </p>
+          </div>
+          <button type="button" id="btnOpenTxModal" class="btn-primary">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span data-i18n="transactions.addBtn">Log Expense Now</span>
+          </button>
+        </div>
+
+        <div class="expenses-toolbar">
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="11" cy="11" r="8" />
+              <path d="m21 21-4.3-4.3" />
+            </svg>
+            <input type="search" id="txSearch" class="search-input" placeholder="Search transactions..." aria-label="Search transactions" />
+          </div>
+          <div class="toolbar-right">
+            <select id="txMethodFilter" class="control-select" aria-label="Filter by payment method"></select>
+            <select id="txPayerFilter" class="control-select" aria-label="Filter by payer"></select>
+          </div>
+        </div>
+
+        <div class="tx-list" id="txLedgerList"></div>
+      </section>
+    </div>
+
+    <!-- ====================================================================
+         TAB 3 (MODULES 3 & 5): RECURRING PAYMENTS & FINANCIAL CALENDAR
+         ==================================================================== -->
+    <div id="tab-bills" class="tab-panel">
+      <!-- Module 3: Recurring Payments & Bill Reminders -->
+      <section class="kpi-strip-3">
+        <article class="card kpi-mini">
+          <span class="kpi-label" data-i18n="recurring.kpiMonthlyTotal">Monthly Recurring Total</span>
+          <strong class="kpi-mini-val mono-num" id="billKpiTotal">$0.00</strong>
+        </article>
+        <article class="card kpi-mini">
+          <span class="kpi-label" data-i18n="recurring.kpiDueSoon">Due Within 7 Days</span>
+          <strong class="kpi-mini-val mono-num" id="billKpiDueSoon">0</strong>
+        </article>
+        <article class="card kpi-mini">
+          <span class="kpi-label" data-i18n="recurring.kpiPaidBills">Paid This Period</span>
+          <strong class="kpi-mini-val mono-num" id="billKpiPaid">0 / 0</strong>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="expenses-header">
+          <div>
+            <h2 class="card-title" data-i18n="recurring.title">Recurring Payments &amp; Bill Reminders</h2>
+            <p class="card-subtitle" data-i18n="recurring.subtitle">
+              Automate your regular household bills with due dates so nothing slips through the cracks.
+            </p>
+          </div>
+          <button type="button" id="btnOpenBillModal" class="btn-primary">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span data-i18n="recurring.addBtn">Add Recurring Bill</span>
+          </button>
+        </div>
+
+        <div class="bills-grid" id="recurringBillsGrid"></div>
+      </section>
+
+      <!-- Module 5: Household Financial Calendar -->
+      <section class="card">
+        <div class="expenses-header">
+          <div>
+            <h2 class="card-title" data-i18n="calendar.title">Household Financial Calendar</h2>
+            <p class="card-subtitle" data-i18n="calendar.subtitle">
+              See paydays, bill due dates, savings contributions, and actual spending in one unified view.
+            </p>
+          </div>
+          <div class="cal-controls">
+            <button type="button" id="btnCalPrev" class="icon-btn" aria-label="Previous month">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m15 18-6-6 6-6" />
+              </svg>
+            </button>
+            <strong class="cal-month-title mono-num" id="calMonthTitle">December 2026</strong>
+            <button type="button" id="btnCalNext" class="icon-btn" aria-label="Next month">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="m9 18 6-6-6-6" />
+              </svg>
+            </button>
+            <button type="button" id="btnCalToday" class="btn-ghost btn-sm" data-i18n="calendar.today">Today</button>
+            <button type="button" id="btnExportIcs" class="btn-ghost btn-sm">
+              <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3" />
+              </svg>
+              <span data-i18n="calendar.exportIcsBtn">Export .ics</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="cal-legend">
+          <span class="cal-legend-item"><i class="cal-dot dot-income"></i><span data-i18n="calendar.legendIncome">Income / Payday</span></span>
+          <span class="cal-legend-item"><i class="cal-dot dot-expense"></i><span data-i18n="calendar.legendExpense">Logged Expense</span></span>
+          <span class="cal-legend-item"><i class="cal-dot dot-savings"></i><span data-i18n="calendar.legendSavings">Savings &amp; Goals</span></span>
+          <span class="cal-legend-item"><i class="cal-dot dot-due"></i><span data-i18n="calendar.legendDue">Bill / Loan Due</span></span>
+        </div>
+
+        <div class="cal-workspace">
+          <div class="cal-board">
+            <div class="cal-weekdays" id="calWeekdays"></div>
+            <div class="cal-grid" id="calGrid"></div>
+          </div>
+          <aside class="cal-detail-panel">
+            <h3 class="cal-detail-title" id="calSelectedTitle">Schedule</h3>
+            <div class="cal-event-list" id="calDayEvents"></div>
+          </aside>
+        </div>
+      </section>
+    </div>
+
+    <!-- ====================================================================
+         TAB 4 (MODULES 4 & 7): SAVINGS GOALS & DEBT MANAGEMENT
+         ==================================================================== -->
+    <div id="tab-goals" class="tab-panel">
+      <!-- Module 4: Savings Goals & Emergency Fund -->
+      <section class="kpi-strip-3">
+        <article class="card kpi-mini">
+          <span class="kpi-label" data-i18n="goals.kpiTotalSaved">Total Saved Across Goals</span>
+          <strong class="kpi-mini-val mono-num" id="goalKpiSaved">$0.00</strong>
+        </article>
+        <article class="card kpi-mini">
+          <span class="kpi-label" data-i18n="goals.kpiTotalTarget">Combined Goal Targets</span>
+          <strong class="kpi-mini-val mono-num" id="goalKpiTarget">$0.00</strong>
+        </article>
+        <article class="card kpi-mini">
+          <span class="kpi-label" data-i18n="goals.kpiMonthlyContrib">Monthly Goal Contributions</span>
+          <strong class="kpi-mini-val mono-num" id="goalKpiMonthly">$0.00</strong>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="expenses-header">
+          <div>
+            <h2 class="card-title" data-i18n="goals.title">Savings Goals &amp; Emergency Fund</h2>
+            <p class="card-subtitle" data-i18n="goals.subtitle">
+              Turn your Tertiary savings pillar into clear, trackable family milestones.
+            </p>
+          </div>
+          <button type="button" id="btnOpenGoalModal" class="btn-primary">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span data-i18n="goals.addBtn">Create New Milestone</span>
+          </button>
+        </div>
+
+        <div class="goals-grid" id="savingsGoalsGrid"></div>
+      </section>
+
+      <!-- Module 7: Debt & Loan Management -->
+      <section class="kpi-strip-4">
+        <article class="card kpi-mini">
+          <span class="kpi-label" data-i18n="debt.kpiOutstanding">Total Outstanding Debt</span>
+          <strong class="kpi-mini-val mono-num" id="debtKpiOutstanding">$0.00</strong>
+        </article>
+        <article class="card kpi-mini">
+          <span class="kpi-label" data-i18n="debt.kpiMonthly">Monthly Installments</span>
+          <strong class="kpi-mini-val mono-num" id="debtKpiMonthly">$0.00</strong>
+        </article>
+        <article class="card kpi-mini">
+          <span class="kpi-label" data-i18n="debt.kpiAvgApr">Weighted Avg APR</span>
+          <strong class="kpi-mini-val mono-num" id="debtKpiApr">0.0%</strong>
+        </article>
+        <article class="card kpi-mini">
+          <span class="kpi-label" data-i18n="debt.kpiProgress">Overall Paid Off</span>
+          <strong class="kpi-mini-val mono-num" id="debtKpiProgress">0%</strong>
+        </article>
+      </section>
+
+      <section class="card">
+        <div class="expenses-header">
+          <div>
+            <h2 class="card-title" data-i18n="debt.title">Debt &amp; Loan Management</h2>
+            <p class="card-subtitle" data-i18n="debt.subtitle">
+              Track installments, interest rates, and compare Snowball vs Avalanche payoff strategies.
+            </p>
+          </div>
+          <button type="button" id="btnOpenDebtModal" class="btn-primary">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+            <span data-i18n="debt.addBtn">Add Debt / Loan</span>
+          </button>
+        </div>
+
+        <!-- Snowball vs Avalanche Interactive Simulator -->
+        <div class="debt-simulator">
+          <div class="debt-sim-head">
+            <div>
+              <h3 class="subcard-title" data-i18n="debt.strategyTitle">Payoff Strategy Simulator</h3>
+              <p class="interest-savings-line" id="debtInterestComparison"></p>
+            </div>
+            <div class="extra-pay-wrap">
+              <label for="debtExtraInput" class="field-label" id="lblDebtExtra">Extra Monthly Payoff Boost (USD)</label>
+              <input type="number" id="debtExtraInput" class="text-input mono-num" min="0" step="any" value="100" />
+            </div>
+          </div>
+
+          <div class="strategy-cards">
+            <div class="strategy-box active" id="strategyCardSnowball" data-strategy="snowball">
+              <div class="strategy-box-top">
+                <div>
+                  <h4 data-i18n="debt.snowballTitle">Debt Snowball</h4>
+                  <p data-i18n="debt.snowballDesc">Pay smallest balances first for fast motivation and quick wins.</p>
+                </div>
+                <span class="pill-mono">SNOWBALL</span>
+              </div>
+              <div class="strategy-stats">
+                <div>
+                  <span class="stat-label" data-i18n="debt.payoffTime">Debt-Free In</span>
+                  <strong class="mono-num" id="snowballMonths">—</strong>
+                </div>
+                <div>
+                  <span class="stat-label" data-i18n="debt.totalInterest">Total Interest</span>
+                  <strong class="mono-num" id="snowballInterest">—</strong>
+                </div>
+              </div>
+              <div class="strategy-order" id="snowballOrder"></div>
+            </div>
+
+            <div class="strategy-box" id="strategyCardAvalanche" data-strategy="avalanche">
+              <div class="strategy-box-top">
+                <div>
+                  <h4 data-i18n="debt.avalancheTitle">Debt Avalanche</h4>
+                  <p data-i18n="debt.avalancheDesc">Pay highest interest rates first to minimize total interest cost.</p>
+                </div>
+                <span class="pill-mono">AVALANCHE</span>
+              </div>
+              <div class="strategy-stats">
+                <div>
+                  <span class="stat-label" data-i18n="debt.payoffTime">Debt-Free In</span>
+                  <strong class="mono-num" id="avalancheMonths">—</strong>
+                </div>
+                <div>
+                  <span class="stat-label" data-i18n="debt.totalInterest">Total Interest</span>
+                  <strong class="mono-num" id="avalancheInterest">—</strong>
+                </div>
+              </div>
+              <div class="strategy-order" id="avalancheOrder"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="debts-grid" id="debtsListGrid"></div>
+      </section>
+    </div>
+
+    <!-- ====================================================================
+         TAB 5 (MODULE 6 + FAIR SPLIT): COUPLE HUB, FAIR SPLIT & APPROVALS
+         ==================================================================== -->
+    <div id="tab-couple" class="tab-panel">
+      <!-- v3 Feature 2.4: Fair Split Calculator -->
+      <section class="card fair-split-card">
+        <div class="expenses-header">
+          <div>
+            <h2 class="card-title" data-i18n="fairSplit.title">Fair Split Calculator (Couple Settlement)</h2>
+            <p class="card-subtitle" data-i18n="fairSplit.subtitle">
+              Balances out-of-pocket household payments fairly according to each partner’s income share.
+            </p>
+          </div>
+          <div class="preset-group" role="group" aria-label="Split mode">
+            <button type="button" class="preset-btn active" data-split-mode="proportional" data-i18n="fairSplit.modeProportional">
+              Proportional by Income
+            </button>
+            <button type="button" class="preset-btn" data-split-mode="equal" data-i18n="fairSplit.modeEqual">
+              50 / 50 Equal
+            </button>
+          </div>
+        </div>
+        <div class="fair-split-overview" id="fairSplitOverview"></div>
+        <div class="fair-split-settlement" id="fairSplitSettlement"></div>
+      </section>
+
+      <section class="card">
+        <div class="expenses-header">
+          <div>
+            <h2 class="card-title" data-i18n="couple.title">Shared Financial Notes &amp; Couple Approvals</h2>
+            <p class="card-subtitle" data-i18n="couple.subtitle">
+              A calm, transparent space for joint spending decisions, approvals, and monthly reviews.
+            </p>
+          </div>
+          <div class="couple-top-actions">
+            <div class="threshold-box">
+              <label for="approvalThresholdInput" class="field-label" id="lblApprovalThreshold">
+                Require Partner Approval Above (USD)
+              </label>
+              <input type="number" id="approvalThresholdInput" class="text-input mono-num" min="0" step="any" />
+            </div>
+            <button type="button" id="btnOpenApprovalModal" class="btn-primary">
+              <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+                <path d="M12 5v14M5 12h14" />
+              </svg>
+              <span data-i18n="couple.newProposalBtn">New Approval Request</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="couple-grid">
+          <!-- Large Expense Approvals -->
+          <div class="couple-col">
+            <h3 class="subcard-title" data-i18n="couple.approvalsTitle">Large Expense Approvals</h3>
+            <div class="approvals-list" id="approvalsList"></div>
+          </div>
+
+          <!-- Shared Commitments & Monthly Evaluation -->
+          <div class="couple-col couple-col-stack">
+            <div class="subcard-panel">
+              <h3 class="subcard-title" data-i18n="couple.sharedGoalsTitle">Shared Couple Commitments</h3>
+              <form id="commitmentForm" class="inline-add-form">
+                <input
+                  type="text"
+                  id="newCommitmentInput"
+                  class="text-input"
+                  maxlength="140"
+                  placeholder="Add a shared money principle or goal..."
+                />
+                <button type="submit" class="btn-primary btn-sm-h" data-i18n="couple.addCommitmentBtn">Add Note</button>
+              </form>
+              <ul class="commitments-list" id="commitmentsList"></ul>
+            </div>
+
+            <div class="subcard-panel">
+              <h3 class="subcard-title" id="monthlyReviewHeading">Monthly Couple Review Journal</h3>
+              <textarea
+                id="monthlyReviewTextarea"
+                class="review-textarea"
+                rows="6"
+                placeholder="Write your monthly reflections together..."
+              ></textarea>
+              <div class="review-actions">
+                <button type="button" id="btnSaveReview" class="btn-primary btn-sm-h" data-i18n="couple.saveReviewBtn">
+                  Save Monthly Review
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <!-- Minimalist Footer -->
+  <footer class="footer" role="contentinfo">
+    <div class="container footer-inner">
+      <div class="footer-brand">
+        <strong>BERUANG</strong>
+        <span data-i18n="footer.powered">Designed for calm, transparent household wealth building.</span>
+      </div>
+      <div class="footer-right">
+        <p class="footer-note" data-i18n="footer.note">
+          BERUANG saves your data privately in your browser (localStorage). Nothing leaves your device.
+        </p>
+        <p class="footer-copyright" data-i18n="footer.copyright">
+          © 2026 BERUANG · Crafted by Risyad Syah Rosyidi. All rights reserved.
+        </p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ======================================================================
+       MODALS (Budget Item, Daily Transaction, Recurring Bill, Goal, Debt, Approval)
+       ====================================================================== -->
+
+  <!-- Modal 1: Add Budget Item -->
+  <div id="addExpenseModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="modalTitle" class="modal-title" data-i18n="modal.addTitle">Add Household Budget Item</h2>
+          <p class="modal-subtitle" data-i18n="modal.addSubtitle">
+            Assign it to Primary, Secondary, or Tertiary to track against your allocation strategy.
+          </p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="addExpenseModal" aria-label="Close modal">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form id="addExpenseForm" class="modal-form">
+        <div class="form-group">
+          <label for="newExpenseName" class="field-label" data-i18n="modal.nameLabel">Budget Item Name</label>
+          <input type="text" id="newExpenseName" class="text-input" required maxlength="60" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="newExpenseTier" class="field-label" data-i18n="modal.tierLabel">Financial Tier</label>
+            <select id="newExpenseTier" class="text-input">
+              <option value="primary" data-i18n="tiers.primary.fullName">Primary · Essential Needs</option>
+              <option value="secondary" data-i18n="tiers.secondary.fullName">Secondary · Lifestyle &amp; Wants</option>
+              <option value="tertiary" data-i18n="tiers.tertiary.fullName">Tertiary · Savings &amp; Future Goals</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="newExpenseCategory" class="field-label" data-i18n="modal.categoryLabel">Category Icon</label>
+            <select id="newExpenseCategory" class="text-input"></select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="field-label" data-i18n="modal.inputModeLabel">Enter Value By</label>
+            <div class="mode-toggle">
+              <button type="button" class="mode-btn active" data-input-mode="nominal" id="btnModeNominal">Fixed Nominal</button>
+              <button type="button" class="mode-btn" data-input-mode="percent" id="btnModePercent">% of Income</button>
+            </div>
+          </div>
+          <div class="form-group">
+            <label for="newExpensePayer" class="field-label" data-i18n="modal.payerLabel">Responsible Payer</label>
+            <select id="newExpensePayer" class="text-input"></select>
+          </div>
+        </div>
+        <div class="form-group" id="groupModalNominal">
+          <label for="newExpenseAmount" class="field-label" id="lblModalAmount">Monthly Amount (USD)</label>
+          <input type="number" id="newExpenseAmount" class="text-input mono-num" min="0" step="any" placeholder="0" />
+          <p class="form-helper mono-num" id="modalPctHelper"></p>
+        </div>
+        <div class="form-group hidden" id="groupModalPercent">
+          <label for="newExpensePercent" class="field-label" data-i18n="modal.percentLabel">Percentage of Income (%)</label>
+          <input type="number" id="newExpensePercent" class="text-input mono-num" min="0" max="200" step="0.1" placeholder="5" />
+          <p class="form-helper mono-num" id="modalNominalHelper"></p>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" data-close-modal="addExpenseModal" data-i18n="modal.cancel">Cancel</button>
+          <button type="submit" class="btn-primary" data-i18n="modal.save">Add to Budget</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 2: Record Daily Transaction -->
+  <div id="addTxModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="txModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="txModalTitle" class="modal-title" data-i18n="transactions.modalTitle">Record Daily Transaction</h2>
+          <p class="modal-subtitle" data-i18n="transactions.modalSubtitle">
+            Logged transactions automatically update your Planned vs Actual spending and Smart Insights.
+          </p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="addTxModal" aria-label="Close modal">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form id="addTxForm" class="modal-form">
+        <div class="form-group">
+          <label for="txTitleInput" class="field-label" data-i18n="transactions.nameLabel">Transaction Name</label>
+          <input type="text" id="txTitleInput" class="text-input" required maxlength="70" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="txDateTimeInput" class="field-label" data-i18n="transactions.dateTimeLabel">Date &amp; Time</label>
+            <input type="datetime-local" id="txDateTimeInput" class="text-input mono-num" required />
+          </div>
+          <div class="form-group">
+            <label for="txCurrencyInput" class="field-label" data-i18n="transactions.currencyLabel">Transaction Currency (FX Locked)</label>
+            <select id="txCurrencyInput" class="text-input mono-num"></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="txAmountInput" class="field-label" id="lblTxAmount">Amount (USD)</label>
+          <input type="number" id="txAmountInput" class="text-input mono-num" min="0.01" step="any" required />
+          <p class="form-helper mono-num" id="txFxLockHint"></p>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="txCategoryInput" class="field-label" data-i18n="transactions.categoryLabel">Category</label>
+            <select id="txCategoryInput" class="text-input"></select>
+          </div>
+          <div class="form-group">
+            <label for="txTierInput" class="field-label" data-i18n="transactions.tierLabel">Budget Pillar</label>
+            <select id="txTierInput" class="text-input">
+              <option value="primary" data-i18n="tiers.primary.fullName">Primary · Essential Needs</option>
+              <option value="secondary" data-i18n="tiers.secondary.fullName">Secondary · Lifestyle &amp; Wants</option>
+              <option value="tertiary" data-i18n="tiers.tertiary.fullName">Tertiary · Savings &amp; Future Goals</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="txMethodInput" class="field-label" data-i18n="transactions.methodLabel">Payment Method</label>
+            <select id="txMethodInput" class="text-input"></select>
+          </div>
+          <div class="form-group">
+            <label for="txPayerInput" class="field-label" data-i18n="transactions.payerLabel">Who Made This Transaction</label>
+            <select id="txPayerInput" class="text-input"></select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="txNotesInput" class="field-label" data-i18n="transactions.notesLabel">Notes / Description</label>
+          <input type="text" id="txNotesInput" class="text-input" maxlength="140" />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" data-close-modal="addTxModal" data-i18n="modal.cancel">Cancel</button>
+          <button type="submit" id="btnSaveTx" class="btn-primary" data-i18n="transactions.saveBtn">Save Transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 3: Add Recurring Bill -->
+  <div id="addBillModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="billModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="billModalTitle" class="modal-title" data-i18n="recurring.modalTitle">Add Recurring Bill</h2>
+          <p class="modal-subtitle" data-i18n="recurring.modalSubtitle">
+            Create a standing bill reminder that also appears on your Household Financial Calendar.
+          </p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="addBillModal" aria-label="Close modal">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form id="addBillForm" class="modal-form">
+        <div class="form-group">
+          <label for="billNameInput" class="field-label" data-i18n="recurring.nameLabel">Bill Name</label>
+          <input type="text" id="billNameInput" class="text-input" required maxlength="60" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="billCategoryInput" class="field-label" data-i18n="recurring.categoryLabel">Category</label>
+            <select id="billCategoryInput" class="text-input"></select>
+          </div>
+          <div class="form-group">
+            <label for="billTierInput" class="field-label" data-i18n="recurring.tierLabel">Financial Tier</label>
+            <select id="billTierInput" class="text-input">
+              <option value="primary" data-i18n="tiers.primary.fullName">Primary</option>
+              <option value="secondary" data-i18n="tiers.secondary.fullName">Secondary</option>
+              <option value="tertiary" data-i18n="tiers.tertiary.fullName">Tertiary</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="billAmountInput" class="field-label" id="lblBillAmount">Amount (USD)</label>
+            <input type="number" id="billAmountInput" class="text-input mono-num" min="0.01" step="any" required />
+          </div>
+          <div class="form-group">
+            <label for="billDueDayInput" class="field-label" data-i18n="recurring.dueDayLabel">Due Day of Month (1–28)</label>
+            <input type="number" id="billDueDayInput" class="text-input mono-num" min="1" max="28" value="5" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="billFreqInput" class="field-label" data-i18n="recurring.freqLabel">Payment Frequency</label>
+            <select id="billFreqInput" class="text-input">
+              <option value="monthly" data-i18n="recurring.freqMonthly">Monthly</option>
+              <option value="quarterly" data-i18n="recurring.freqQuarterly">Quarterly</option>
+              <option value="yearly" data-i18n="recurring.freqYearly">Yearly</option>
+              <option value="weekly" data-i18n="recurring.freqWeekly">Weekly</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="billPayerInput" class="field-label" data-i18n="recurring.payerLabel">Assigned Payer</label>
+            <select id="billPayerInput" class="text-input"></select>
+          </div>
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="billSyncBudgetInput" checked />
+          <span data-i18n="common.syncToggleLabel">Auto-sync to Monthly Budget (Primary)</span>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" data-close-modal="addBillModal" data-i18n="modal.cancel">Cancel</button>
+          <button type="submit" id="btnSaveBill" class="btn-primary" data-i18n="recurring.saveBtn">Save Recurring Bill</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 4: Create Savings Goal -->
+  <div id="addGoalModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="goalModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="goalModalTitle" class="modal-title" data-i18n="goals.modalTitle">Create Savings Goal</h2>
+          <p class="modal-subtitle" data-i18n="goals.modalSubtitle">
+            Give your family savings a clear purpose, target nominal, and deadline.
+          </p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="addGoalModal" aria-label="Close modal">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form id="addGoalForm" class="modal-form">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="goalNameInput" class="field-label" data-i18n="goals.nameLabel">Goal Name</label>
+            <input type="text" id="goalNameInput" class="text-input" required maxlength="60" />
+          </div>
+          <div class="form-group">
+            <label for="goalTypeInput" class="field-label" data-i18n="goals.typeLabel">Goal Type</label>
+            <select id="goalTypeInput" class="text-input"></select>
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="goalTargetInput" class="field-label" id="lblGoalTarget">Target Amount (USD)</label>
+            <input type="number" id="goalTargetInput" class="text-input mono-num" min="1" step="any" required />
+          </div>
+          <div class="form-group">
+            <label for="goalSavedInput" class="field-label" id="lblGoalSaved">Already Saved (USD)</label>
+            <input type="number" id="goalSavedInput" class="text-input mono-num" min="0" step="any" value="0" />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="goalMonthlyInput" class="field-label" id="lblGoalMonthly">Planned Monthly Contribution (USD)</label>
+            <input type="number" id="goalMonthlyInput" class="text-input mono-num" min="0" step="any" value="200" />
+          </div>
+          <div class="form-group">
+            <label for="goalDeadlineInput" class="field-label" data-i18n="goals.deadlineInputLabel">Target Deadline</label>
+            <input type="date" id="goalDeadlineInput" class="text-input mono-num" required />
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" data-close-modal="addGoalModal" data-i18n="modal.cancel">Cancel</button>
+          <button type="submit" id="btnSaveGoal" class="btn-primary" data-i18n="goals.saveBtn">Save Goal</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 5: Add Debt / Loan -->
+  <div id="addDebtModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="debtModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="debtModalTitle" class="modal-title" data-i18n="debt.modalTitle">Add Debt or Loan</h2>
+          <p class="modal-subtitle" data-i18n="debt.modalSubtitle">
+            Track mortgages, car loans, installments, or credit cards in one place.
+          </p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="addDebtModal" aria-label="Close modal">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form id="addDebtForm" class="modal-form">
+        <div class="form-group">
+          <label for="debtNameInput" class="field-label" data-i18n="debt.nameLabel">Loan / Debt Name</label>
+          <input type="text" id="debtNameInput" class="text-input" required maxlength="60" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="debtOriginalInput" class="field-label" id="lblDebtOriginal">Original Loan Amount (USD)</label>
+            <input type="number" id="debtOriginalInput" class="text-input mono-num" min="1" step="any" required />
+          </div>
+          <div class="form-group">
+            <label for="debtBalanceInput" class="field-label" id="lblDebtBalance">Current Outstanding Balance (USD)</label>
+            <input type="number" id="debtBalanceInput" class="text-input mono-num" min="0" step="any" required />
+          </div>
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="debtInstallmentInput" class="field-label" id="lblDebtInstallment">Monthly Installment (USD)</label>
+            <input type="number" id="debtInstallmentInput" class="text-input mono-num" min="1" step="any" required />
+          </div>
+          <div class="form-group">
+            <label for="debtAprInput" class="field-label" data-i18n="debt.aprInputLabel">Annual Interest Rate (APR %)</label>
+            <input type="number" id="debtAprInput" class="text-input mono-num" min="0" max="100" step="0.1" value="6.5" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="debtDueDayInput" class="field-label" data-i18n="debt.dueDayLabel">Monthly Due Day (1–28)</label>
+          <input type="number" id="debtDueDayInput" class="text-input mono-num" min="1" max="28" value="15" required />
+        </div>
+        <label class="checkbox-row">
+          <input type="checkbox" id="debtSyncBudgetInput" checked />
+          <span data-i18n="common.syncToggleLabel">Auto-sync to Monthly Budget (Primary)</span>
+        </label>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" data-close-modal="addDebtModal" data-i18n="modal.cancel">Cancel</button>
+          <button type="submit" id="btnSaveDebt" class="btn-primary" data-i18n="debt.saveBtn">Save Debt</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 6: Request Partner Approval -->
+  <div id="addApprovalModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="approvalModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="approvalModalTitle" class="modal-title" data-i18n="couple.modalTitle">Request Partner Approval</h2>
+          <p class="modal-subtitle" data-i18n="couple.modalSubtitle">
+            Discuss bigger purchases transparently before spending.
+          </p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="addApprovalModal" aria-label="Close modal">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form id="addApprovalForm" class="modal-form">
+        <div class="form-group">
+          <label for="approvalItemInput" class="field-label" data-i18n="couple.itemLabel">Purchase / Expense Title</label>
+          <input type="text" id="approvalItemInput" class="text-input" required maxlength="70" />
+        </div>
+        <div class="form-row-2">
+          <div class="form-group">
+            <label for="approvalAmountInput" class="field-label" id="lblApprovalAmount">Estimated Cost (USD)</label>
+            <input type="number" id="approvalAmountInput" class="text-input mono-num" min="1" step="any" required />
+          </div>
+          <div class="form-group">
+            <label for="approvalTierInput" class="field-label" data-i18n="couple.tierLabel">Budget Tier</label>
+            <select id="approvalTierInput" class="text-input">
+              <option value="secondary" data-i18n="tiers.secondary.fullName">Secondary</option>
+              <option value="primary" data-i18n="tiers.primary.fullName">Primary</option>
+              <option value="tertiary" data-i18n="tiers.tertiary.fullName">Tertiary</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="approvalProposerInput" class="field-label" data-i18n="couple.proposerLabel">Proposed By</label>
+          <select id="approvalProposerInput" class="text-input"></select>
+        </div>
+        <div class="form-group">
+          <label for="approvalReasonInput" class="field-label" data-i18n="couple.reasonLabel">Why This Matters / Notes</label>
+          <textarea id="approvalReasonInput" class="review-textarea" rows="3" maxlength="240"></textarea>
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" data-close-modal="addApprovalModal" data-i18n="modal.cancel">Cancel</button>
+          <button type="submit" class="btn-primary" data-i18n="couple.submitBtn">Send for Approval</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 7: JSON Backup / Restore & Multi-Device Cloud Sync -->
+  <div id="syncBackupModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+    <div class="modal-dialog modal-dialog-lg">
+      <div class="modal-header">
+        <div>
+          <h2 id="syncModalTitle" class="modal-title" data-i18n="syncModal.title">Backup, Restore &amp; Couple Cloud Sync</h2>
+          <p class="modal-subtitle" data-i18n="syncModal.subtitle">
+            Keep your family data safe with JSON backups or sync live across both partners’ phones.
+          </p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="syncBackupModal" aria-label="Close modal">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+
+      <div class="sync-sections">
+        <!-- Section A: Local JSON Backup & Restore -->
+        <div class="subcard-panel">
+          <h3 class="subcard-title" data-i18n="syncModal.backupTitle">Local JSON Backup &amp; Restore</h3>
+          <p class="card-subtitle" data-i18n="syncModal.backupDesc">
+            Download a full snapshot (all months, locked FX transactions, goals, and debts) or restore from a saved file.
+          </p>
+          <div class="sync-btn-row">
+            <button type="button" id="btnExportJson" class="btn-primary btn-sm-h" data-i18n="syncModal.exportJsonBtn">
+              Export JSON Backup
+            </button>
+            <button type="button" id="btnImportJson" class="btn-ghost btn-sm" data-i18n="syncModal.importJsonBtn">
+              Import JSON Restore
+            </button>
+            <input type="file" id="jsonFileInput" accept=".json,application/json" class="hidden" />
+          </div>
+        </div>
+
+        <!-- Section B: Multi-Device Couple Cloud Sync -->
+        <form id="cloudSyncForm" class="subcard-panel">
+          <div class="goal-head">
+            <div>
+              <h3 class="subcard-title" data-i18n="syncModal.cloudTitle">Multi-Device Couple Cloud Sync</h3>
+              <p class="card-subtitle" data-i18n="syncModal.cloudDesc">
+                Connect your own free Supabase or Firebase Realtime DB using a shared Room Code so both spouses stay synced.
+              </p>
+            </div>
+            <span class="pill-mono" id="syncModalStatusPill">Local Only</span>
+          </div>
+
+          <div class="form-row-2">
+            <div class="form-group">
+              <label for="syncProviderInput" class="field-label" data-i18n="syncModal.providerLabel">Cloud Provider</label>
+              <select id="syncProviderInput" class="text-input">
+                <option value="supabase">Supabase (PostgREST)</option>
+                <option value="firebase">Firebase Realtime Database (REST)</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label for="syncRoomInput" class="field-label" data-i18n="syncModal.roomCodeLabel">Shared Couple Room Code</label>
+              <div class="inline-add-form">
+                <input type="text" id="syncRoomInput" class="text-input mono-num" placeholder="BERUANG-7429AB" maxlength="32" />
+                <button type="button" id="btnGenerateRoom" class="btn-ghost btn-sm" data-i18n="syncModal.generateRoomBtn">Generate</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="syncEndpointInput" class="field-label" data-i18n="syncModal.endpointLabel">Project / Database URL</label>
+            <input type="url" id="syncEndpointInput" class="text-input mono-num" placeholder="https://your-project.supabase.co" />
+          </div>
+
+          <div class="form-group">
+            <label for="syncApiKeyInput" class="field-label" data-i18n="syncModal.apiKeyLabel">Anon Key / Auth Secret</label>
+            <input type="password" id="syncApiKeyInput" class="text-input mono-num" autocomplete="off" />
+          </div>
+
+          <div class="form-group">
+            <label for="syncPassphraseInput" class="field-label" data-i18n="syncModal.passphraseLabel">End-to-End Encryption Passphrase (Optional · AES-GCM)</label>
+            <input type="password" id="syncPassphraseInput" class="text-input mono-num" autocomplete="new-password" placeholder="Leave empty for plain JSON, or enter shared secret phrase" />
+            <p class="form-helper" data-i18n="syncModal.passphraseHint">Encrypted locally with AES-256-GCM + PBKDF2 before leaving your device. Share the same phrase with your partner.</p>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="syncAutoInput" />
+            <span data-i18n="syncModal.autoSyncLabel">Enable Auto-Sync on changes</span>
+          </label>
+
+          <div class="sync-btn-row">
+            <button type="submit" class="btn-primary btn-sm-h" data-i18n="syncModal.saveConfigBtn">Save Sync Config</button>
+            <button type="button" id="btnPushCloud" class="btn-ghost btn-sm" data-i18n="syncModal.pushNowBtn">Push to Cloud</button>
+            <button type="button" id="btnPullCloud" class="btn-ghost btn-sm" data-i18n="syncModal.pullNowBtn">Pull from Cloud</button>
+          </div>
+
+          <details class="sql-guide">
+            <summary data-i18n="syncModal.sqlGuideTitle">Supabase 1-Step Table SQL</summary>
+            <pre class="sql-code mono-num">create table if not exists beruang_rooms (
+  room_code text primary key,
+  updated_at timestamptz default now(),
+  payload jsonb not null
+);</pre>
+          </details>
+        </form>
+
+        <!-- Section C: 4-Digit App Lock (Local PIN) -->
+        <div class="subcard-panel">
+          <div class="goal-head">
+            <div>
+              <h3 class="subcard-title" data-i18n="syncModal.pinTitle">4-Digit App Lock (Local PIN)</h3>
+              <p class="card-subtitle" data-i18n="syncModal.pinDesc">
+                Protect BERUANG on shared devices using a salted SHA-256 PIN lock.
+              </p>
+            </div>
+            <span class="pill-mono" id="pinStatusBadge" data-i18n="syncModal.pinDisabledBadge">PIN Off</span>
+          </div>
+          <form id="pinSetupForm" class="pin-setup-row">
+            <input
+              type="password"
+              id="pinSetupInput"
+              class="text-input mono-num no-privacy-blur"
+              inputmode="numeric"
+              pattern="[0-9]{4}"
+              maxlength="4"
+              autocomplete="off"
+              placeholder="Enter 4 digits"
+              aria-label="4-digit PIN"
+            />
+            <button type="submit" id="btnSetPin" class="btn-primary btn-sm-h" data-i18n="syncModal.pinEnableBtn">Set / Update PIN</button>
+            <button type="button" id="btnLockNowFromModal" class="btn-ghost btn-sm hidden" data-i18n="syncModal.pinLockNowBtn">Lock Now</button>
+            <button type="button" id="btnDisablePin" class="btn-ghost btn-sm hidden" data-i18n="syncModal.pinDisableBtn">Remove PIN</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Slide-Over Drawer: Live Currency Converter -->
+  <div id="converterBackdrop" class="drawer-backdrop hidden" aria-hidden="true"></div>
+  <aside id="converterDrawer" class="converter-drawer hidden" role="dialog" aria-modal="true" aria-labelledby="converterDrawerTitle">
+    <div class="drawer-header">
+      <div>
+        <h2 id="converterDrawerTitle" class="modal-title" data-i18n="converter.title">Live Currency Converter</h2>
+        <p class="modal-subtitle" data-i18n="converter.subtitle">Real-time market rates for multi-currency couples</p>
+      </div>
+      <div class="card-icon-actions">
+        <button type="button" id="btnRefreshRates" class="icon-btn" title="Refresh live exchange rates" aria-label="Refresh live exchange rates">
+          <svg class="icon-sm refresh-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
+            <path d="M3 3v5h5" />
+            <path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16" />
+            <path d="M16 16h5v5" />
+          </svg>
+        </button>
+        <button type="button" id="btnCloseConverter" class="icon-btn" aria-label="Close converter">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+    </div>
+    <div class="drawer-body">
+      <div class="converter-grid">
+        <div class="conv-field">
+          <label for="convAmount" class="field-label" data-i18n="converter.amount">Amount</label>
+          <input type="number" id="convAmount" class="text-input mono-num" value="1000" min="0" step="any" />
+        </div>
+        <div class="conv-pair">
+          <div class="conv-field">
+            <label for="convFrom" class="field-label" data-i18n="converter.from">From</label>
+            <select id="convFrom" class="text-input mono-num"></select>
+          </div>
+          <button type="button" id="btnSwapConv" class="swap-btn" aria-label="Swap currencies" title="Swap currencies">
+            <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M7 16V4m0 0-4 4m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4" />
+            </svg>
+          </button>
+          <div class="conv-field">
+            <label for="convTo" class="field-label" data-i18n="converter.to">To</label>
+            <select id="convTo" class="text-input mono-num"></select>
+          </div>
+        </div>
+      </div>
+      <div class="conv-result-box">
+        <div class="conv-result-val mono-num" id="convResultValue">—</div>
+        <div class="conv-rate-line mono-num" id="convRateLine">1 USD = —</div>
+      </div>
+      <div class="quick-rates-wrap">
+        <span class="quick-rates-title" id="quickRatesTitle">Quick Rates vs USD</span>
+        <div class="quick-rates-chips" id="quickRatesChips"></div>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Modal 8: Reset or Re-run Onboarding Choice -->
+  <div id="resetOptionsModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="resetModalTitle" class="modal-title" data-i18n="resetModal.title">Reset or Re-run Setup</h2>
+          <p class="modal-subtitle" data-i18n="resetModal.subtitle">
+            Choose whether to reload the full newlywed demo dataset or walk through the initial setup wizard again.
+          </p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="resetOptionsModal" aria-label="Close modal">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="reset-choices">
+        <button type="button" id="btnConfirmReloadDemo" class="choice-card">
+          <strong data-i18n="resetModal.reloadSampleTitle">Reload Sample Data</strong>
+          <span data-i18n="resetModal.reloadSampleDesc">Restore realistic demo budgets, transactions, bills, goals, and debts.</span>
+        </button>
+        <button type="button" id="btnRerunOnboarding" class="choice-card">
+          <strong data-i18n="resetModal.rerunOnbTitle">Re-run Initial Setup (Onboarding)</strong>
+          <span data-i18n="resetModal.rerunOnbDesc">Start the 4-step welcome wizard to configure language, couple profile, and starting mode.</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 9: Interactive 4-Step Onboarding Wizard -->
+  <div id="onboardingModal" class="modal-backdrop onboarding-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="onbStepTitle">
+    <div class="modal-dialog onboarding-dialog">
+      <!-- Top Segmented Progress & Skip -->
+      <div class="onb-top">
+        <div class="onb-progress" aria-hidden="true">
+          <span class="onb-seg active" data-seg="1"></span>
+          <span class="onb-seg" data-seg="2"></span>
+          <span class="onb-seg" data-seg="3"></span>
+          <span class="onb-seg" data-seg="4"></span>
+        </div>
+        <div class="onb-top-meta">
+          <span class="mono-num onb-step-counter" id="onbStepCounter">Step 1 of 4</span>
+          <button type="button" id="btnSkipOnboarding" class="btn-ghost btn-sm" data-i18n="onboarding.skip">Skip</button>
+        </div>
+      </div>
+
+      <!-- Bear Mascot Speech Header -->
+      <div class="onb-mascot-row">
+        <div class="onb-mascot-slot" id="onboardingMascotSlot" aria-hidden="true"></div>
+        <div class="onb-speech-bubble" id="onbMascotSpeech"></div>
+      </div>
+
+      <!-- Scrollable Step Content -->
+      <div class="onb-body">
+        <h2 id="onbStepTitle" class="onb-title"></h2>
+        <p id="onbStepSub" class="onb-subtitle"></p>
+
+        <!-- Step 1: Language & Currency -->
+        <div id="onbStep1" class="onb-step-panel">
+          <div class="form-group">
+            <label class="field-label" data-i18n="onboarding.langLabel">Choose Language</label>
+            <div class="onb-lang-grid">
+              <button type="button" class="onb-select-card active" data-onb-lang="en">
+                <strong>English</strong>
+                <span class="mono-num">EN · Default</span>
+              </button>
+              <button type="button" class="onb-select-card" data-onb-lang="id">
+                <strong>Bahasa Indonesia</strong>
+                <span class="mono-num">ID</span>
+              </button>
+              <button type="button" class="onb-select-card" data-onb-lang="cs">
+                <strong>Čeština</strong>
+                <span class="mono-num">CS</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label for="onbCurrencySelect" class="field-label" data-i18n="onboarding.currencyLabel">Primary Currency</label>
+            <select id="onbCurrencySelect" class="text-input mono-num"></select>
+          </div>
+
+          <button type="button" id="btnOnbOpenSync" class="onb-link-btn" data-i18n="onboarding.haveBackupLink">
+            Already have a JSON backup or partner Room Code?
+          </button>
+        </div>
+
+        <!-- Step 2: Couple Profile & Income -->
+        <div id="onbStep2" class="onb-step-panel hidden">
+          <div class="onb-partner-grid">
+            <div class="subcard-panel">
+              <strong class="subcard-title" data-i18n="onboarding.partner1Title">Partner 1</strong>
+              <div class="form-group">
+                <label for="onbP1Name" class="field-label" data-i18n="onboarding.nameField">Name</label>
+                <input type="text" id="onbP1Name" class="text-input" maxlength="24" />
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="onbP1Payday" class="field-label" data-i18n="onboarding.paydayField">Payday (1–28)</label>
+                  <input type="number" id="onbP1Payday" class="text-input mono-num" min="1" max="28" value="25" />
+                </div>
+                <div class="form-group">
+                  <label for="onbP1Income" class="field-label" id="lblOnbP1Income">Monthly Income (USD)</label>
+                  <input type="number" id="onbP1Income" class="text-input mono-num" min="0" step="any" placeholder="0" />
+                </div>
+              </div>
+            </div>
+
+            <div class="subcard-panel">
+              <strong class="subcard-title" data-i18n="onboarding.partner2Title">Partner 2</strong>
+              <div class="form-group">
+                <label for="onbP2Name" class="field-label" data-i18n="onboarding.nameField">Name</label>
+                <input type="text" id="onbP2Name" class="text-input" maxlength="24" />
+              </div>
+              <div class="form-row-2">
+                <div class="form-group">
+                  <label for="onbP2Payday" class="field-label" data-i18n="onboarding.paydayField">Payday (1–28)</label>
+                  <input type="number" id="onbP2Payday" class="text-input mono-num" min="1" max="28" value="28" />
+                </div>
+                <div class="form-group">
+                  <label for="onbP2Income" class="field-label" id="lblOnbP2Income">Monthly Income (USD)</label>
+                  <input type="number" id="onbP2Income" class="text-input mono-num" min="0" step="any" placeholder="0" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="onb-split-preview">
+            <div class="onb-split-head">
+              <span data-i18n="onboarding.fairSplitPreviewTitle">Live Fair Split Preview</span>
+              <strong class="mono-num" id="onbFairSplitRatio">50% / 50%</strong>
+            </div>
+            <div class="onb-split-bar">
+              <div class="onb-split-p1" id="onbSplitBarP1" style="width: 50%"></div>
+              <div class="onb-split-p2" id="onbSplitBarP2" style="width: 50%"></div>
+            </div>
+            <div class="item-cat-sub mono-num" id="onbFairSplitTotal"></div>
+          </div>
+        </div>
+
+        <!-- Step 3: Choose Allocation Strategy -->
+        <div id="onbStep3" class="onb-step-panel hidden">
+          <div class="onb-cards-stack">
+            <button type="button" class="onb-preset-card active" data-onb-preset="50-30-20">
+              <div class="onb-preset-top">
+                <strong data-i18n="formula.presetClassic">50/30/20 Classic</strong>
+                <span class="pill-mono">50 · 30 · 20</span>
+              </div>
+              <p data-i18n="onboarding.classicDesc">Balanced benchmark for steady saving and comfortable living.</p>
+              <div class="onb-preset-caps mono-num" id="onbCaps-50-30-20"></div>
+            </button>
+
+            <button type="button" class="onb-preset-card" data-onb-preset="55-25-20">
+              <div class="onb-preset-top">
+                <strong data-i18n="formula.presetNewlywed">55/25/20 Newlywed</strong>
+                <span class="pill-mono">55 · 25 · 20</span>
+              </div>
+              <p data-i18n="onboarding.newlywedDesc">Extra breathing room for newlywed rent, utilities, and essentials.</p>
+              <div class="onb-preset-caps mono-num" id="onbCaps-55-25-20"></div>
+            </button>
+
+            <button type="button" class="onb-preset-card" data-onb-preset="45-25-30">
+              <div class="onb-preset-top">
+                <strong data-i18n="formula.presetFreedom">45/25/30 Fast Freedom</strong>
+                <span class="pill-mono">45 · 25 · 30</span>
+              </div>
+              <p data-i18n="onboarding.freedomDesc">Accelerated 30% savings &amp; investing toward early financial freedom.</p>
+              <div class="onb-preset-caps mono-num" id="onbCaps-45-25-30"></div>
+            </button>
+          </div>
+        </div>
+
+        <!-- Step 4: Choose Starting Mode -->
+        <div id="onbStep4" class="onb-step-panel hidden">
+          <div class="onb-cards-stack">
+            <button type="button" class="onb-preset-card active" data-onb-mode="template">
+              <div class="onb-preset-top">
+                <strong data-i18n="onboarding.modeTemplateTitle">Newlywed Starter Template</strong>
+                <span class="pill-mono">TEMPLATE</span>
+              </div>
+              <p data-i18n="onboarding.modeTemplateDesc">Loads standard household categories set to 0, ready for your own numbers.</p>
+            </button>
+
+            <button type="button" class="onb-preset-card" data-onb-mode="blank">
+              <div class="onb-preset-top">
+                <strong data-i18n="onboarding.modeBlankTitle">Start Empty (Blank Slate)</strong>
+                <span class="pill-mono">BLANK</span>
+              </div>
+              <p data-i18n="onboarding.modeBlankDesc">Completely clean workspace with empty lists so you can build from scratch.</p>
+            </button>
+
+            <button type="button" class="onb-preset-card" data-onb-mode="demo">
+              <div class="onb-preset-top">
+                <strong data-i18n="onboarding.modeDemoTitle">Explore Demo Data</strong>
+                <span class="pill-mono">DEMO</span>
+              </div>
+              <p data-i18n="onboarding.modeDemoDesc">Pre-filled with realistic newlywed transactions, bills, goals, and debt simulator.</p>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sticky Footer Navigation -->
+      <div class="onb-footer">
+        <button type="button" id="btnOnbBack" class="btn-ghost" data-i18n="onboarding.back">Back</button>
+        <button type="button" id="btnOnbNext" class="btn-primary" data-i18n="onboarding.next">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 10: Contribute to Savings Goal (Replaces native window.prompt, Bottom Sheet on mobile) -->
+  <div id="contributeGoalModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="contribGoalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="contribGoalTitle" class="modal-title" data-i18n="contributeModal.title">Add Savings Contribution</h2>
+          <p id="contribGoalMeta" class="modal-subtitle mono-num"></p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="contributeGoalModal" aria-label="Close modal">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <form id="addContributeForm" class="modal-form">
+        <div class="quick-chip-row" role="group" aria-label="Quick contribution amounts">
+          <button type="button" id="btnChipMonthly" class="quick-chip" data-i18n="contributeModal.chipMonthly">Monthly Plan</button>
+          <button type="button" id="btnChip25" class="quick-chip" data-i18n="contributeModal.chip25">25% Left</button>
+          <button type="button" id="btnChipComplete" class="quick-chip" data-i18n="contributeModal.chipComplete">Complete Goal</button>
+        </div>
+        <div class="form-group">
+          <label for="contribAmountInput" class="field-label" id="lblContribAmount">Contribution Amount (USD)</label>
+          <input type="number" id="contribAmountInput" class="text-input mono-num" min="0.01" step="any" required />
+        </div>
+        <div class="modal-actions">
+          <button type="button" class="btn-ghost" data-close-modal="contributeGoalModal" data-i18n="modal.cancel">Cancel</button>
+          <button type="submit" id="btnConfirmContribute" class="btn-primary" data-i18n="contributeModal.confirmBtn">Add Contribution</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal 11: Cloud Sync Conflict Resolution -->
+  <div id="syncConflictModal" class="modal-backdrop sync-conflict-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="conflictModalTitle">
+    <div class="modal-dialog">
+      <div class="modal-header">
+        <div>
+          <h2 id="conflictModalTitle" class="modal-title" data-i18n="conflictModal.title">Cloud Sync Conflict Detected</h2>
+          <p id="conflictDesc" class="modal-subtitle"></p>
+        </div>
+        <button type="button" class="icon-btn" data-close-modal="syncConflictModal" aria-label="Close modal">
+          <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
+        </button>
+      </div>
+      <div class="reset-choices">
+        <button type="button" id="btnConflictPull" class="btn-primary" data-i18n="conflictModal.pullBtn">
+          Pull Latest Version (Recommended)
+        </button>
+        <button type="button" id="btnConflictForcePush" class="btn-ghost" data-i18n="conflictModal.forcePushBtn">
+          Force Push My Local Version
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal 12: Quick Command Palette (Ctrl+K / Cmd+K) -->
+  <div id="cmdPaletteModal" class="modal-backdrop cmd-palette-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="cmdPaletteTitle">
+    <div class="modal-dialog cmd-palette-dialog">
+      <h2 id="cmdPaletteTitle" class="sr-only" data-i18n="cmd.title">Quick Command Palette</h2>
+      <div class="cmd-search-bar">
+        <svg class="icon-sm cmd-search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8" />
+          <path d="m21 21-4.3-4.3" />
+        </svg>
+        <input
+          type="text"
+          id="cmdSearchInput"
+          class="cmd-search-input"
+          autocomplete="off"
+          placeholder="Type a command or jump to a section..."
+          aria-label="Quick command search"
+        />
+        <kbd class="cmd-kbd mono-num">ESC</kbd>
+      </div>
+      <div id="cmdList" class="cmd-list" role="listbox"></div>
+      <div class="cmd-footer mono-num" data-i18n="cmd.hint">↑↓ Navigate · Enter Run · Esc Close</div>
+    </div>
+  </div>
+
+  <!-- Full-Screen Overlay: 4-Digit App Lock (Local PIN) -->
+  <div id="pinLockOverlay" class="pin-lock-overlay hidden" role="dialog" aria-modal="true" aria-labelledby="pinLockTitle">
+    <div class="pin-lock-card">
+      <div class="pin-lock-mark" aria-hidden="true">
+        <svg viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="11.5" cy="12" r="4.8" fill="currentColor" />
+          <circle cx="28.5" cy="12" r="4.8" fill="currentColor" />
+          <circle cx="20" cy="22" r="11.5" fill="currentColor" />
+          <circle cx="16.2" cy="20.2" r="1.5" class="bear-cutout" />
+          <circle cx="23.8" cy="20.2" r="1.5" class="bear-cutout" />
+          <path d="M16.8 24.4C16.8 23.1 18.2 22.3 20 22.3C21.8 22.3 23.2 23.1 23.2 24.4C23.2 25.8 21.8 27 20 27C18.2 27 16.8 25.8 16.8 24.4Z" class="bear-cutout" />
+        </svg>
+      </div>
+      <h2 id="pinLockTitle" class="pin-lock-title" data-i18n="pinLock.title">BERUANG is Locked</h2>
+      <p class="pin-lock-sub" data-i18n="pinLock.subtitle">Enter your 4-digit household PIN to unlock.</p>
+      <div class="pin-dots" id="pinDots" aria-live="polite">
+        <span class="pin-dot" data-idx="0"></span>
+        <span class="pin-dot" data-idx="1"></span>
+        <span class="pin-dot" data-idx="2"></span>
+        <span class="pin-dot" data-idx="3"></span>
+      </div>
+      <p id="pinErrorText" class="pin-error-text"></p>
+      <div class="pin-keypad">
+        <button type="button" class="pin-key mono-num no-privacy-blur" data-pin-key="1">1</button>
+        <button type="button" class="pin-key mono-num no-privacy-blur" data-pin-key="2">2</button>
+        <button type="button" class="pin-key mono-num no-privacy-blur" data-pin-key="3">3</button>
+        <button type="button" class="pin-key mono-num no-privacy-blur" data-pin-key="4">4</button>
+        <button type="button" class="pin-key mono-num no-privacy-blur" data-pin-key="5">5</button>
+        <button type="button" class="pin-key mono-num no-privacy-blur" data-pin-key="6">6</button>
+        <button type="button" class="pin-key mono-num no-privacy-blur" data-pin-key="7">7</button>
+        <button type="button" class="pin-key mono-num no-privacy-blur" data-pin-key="8">8</button>
+        <button type="button" class="pin-key mono-num no-privacy-blur" data-pin-key="9">9</button>
+        <button type="button" class="pin-key pin-key-aux" data-pin-key="clear" data-i18n="pinLock.clearKey">Clear</button>
+        <button type="button" class="pin-key mono-num no-privacy-blur" data-pin-key="0">0</button>
+        <button type="button" class="pin-key pin-key-aux" data-pin-key="back" aria-label="Backspace">⌫</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Global Floating Action Button (+) for 1-Tap Transaction Recording -->
+  <button type="button" id="fabAddTx" class="fab-btn" aria-label="Quick record transaction" title="Quick record transaction">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+      <path d="M12 5v14M5 12h14" />
+    </svg>
+  </button>
+
+  <!-- Toast Notification (Supports 5s Undo Action) -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Modular Classic Scripts (works cleanly via file:// AND http://) -->
+  <script defer src="i18n.js"></script>
+  <script defer src="currency.js"></script>
+  <script defer src="analytics.js"></script>
+  <script defer src="sync.js"></script>
+  <script defer src="app.js"></script>
+</body>
+</html>

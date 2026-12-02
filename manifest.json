@@ -1,0 +1,32 @@
+{
+  "name": "BERUANG — Smart Couple Finance OS",
+  "short_name": "BERUANG",
+  "description": "Smart Money. Happier Together. All-in-one household wealth planner, daily expense tracker, fair split, goals, and debt strategy OS.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#f6f6f4",
+  "theme_color": "#111111",
+  "categories": ["finance", "productivity", "lifestyle"],
+  "icons": [
+    {
+      "src": "./icon-512.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Log Expense Now",
+      "short_name": "Log Expense",
+      "url": "./index.html#transactions"
+    },
+    {
+      "name": "Bills & Calendar",
+      "short_name": "Calendar",
+      "url": "./index.html#bills"
+    }
+  ]
+}
