@@ -1,10 +1,10 @@
-# BERUANG v4.0 PRO — Smart Couple Finance OS
+# BERUANG v4.0.1 PRO — Smart Couple Finance OS
 
 **Smart Money. Happier Together.**
 
 **BERUANG** is a zero-dependency, monochrome editorial FinTech Progressive Web App (PWA) crafted for couples and young households to master their money as a team — with enterprise-grade accuracy, local-first security, and effortless multi-device UX.
 
-## Core Capabilities (v4.0 PRO)
+## Core Capabilities (v4.0.1 PRO)
 
 1. **Smart Allocation Strategy & Monthly Snapshots**: Flexible household budgeting (including `50/30/20 Classic`, `55/25/20 Newlywed`, and `45/25/30 Fast Freedom` presets) with isolated monthly snapshots (`YYYY-MM`), one-click **Copy Last Month**, **Compound 5-Year Wealth Projection** (adjustable `0–30%` expected return), and **Emergency Fund Runway** (in months of essential Primary coverage).
 2. **Precision Math & Cross-Month Accuracy**: Hardened against floating-point drift, `-0.00`, `NaN`, `Infinity`, and division-by-zero; accurate active-month transaction dating, cross-month recurring bill statuses, non-settlement calendar dots, and daily average spending across past/current/future periods.
@@ -31,3 +31,5 @@ Open `index.html` directly for instant local use, or serve the folder over HTTP/
 ---
 
 © 2026 BERUANG · Crafted by Risyad Syah Rosyidi. All rights reserved.
+
+Terima Kasih / Dekuju!
