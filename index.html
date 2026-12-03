@@ -58,73 +58,75 @@
       </div>
 
       <div class="topbar-controls">
-        <!-- Live Rate Pill -> Opens Currency Converter Drawer -->
-        <button
-          type="button"
-          id="btnOpenConverter"
-          class="rate-pill"
-          title="Open Live Currency Converter"
-          aria-label="Open Live Currency Converter"
-        >
-          <span class="rate-dot" id="rateStatusDot"></span>
-          <span id="rateStatusText">Live rates</span>
-          <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M7 16V4m0 0-4 4m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4" />
-          </svg>
-        </button>
+        <div class="topbar-utility-row">
+          <!-- Live Rate Pill -> Opens Currency Converter Drawer -->
+          <button
+            type="button"
+            id="btnOpenConverter"
+            class="rate-pill"
+            title="Open Live Currency Converter"
+            aria-label="Open Live Currency Converter"
+          >
+            <span class="rate-dot" id="rateStatusDot"></span>
+            <span id="rateStatusText">Live rates</span>
+            <svg class="icon-xs" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M7 16V4m0 0-4 4m4-4 4 4M17 8v12m0 0 4-4m-4 4-4-4" />
+            </svg>
+          </button>
 
-        <!-- Active Partner Switcher -->
-        <button
-          type="button"
-          id="btnActivePartner"
-          class="partner-pill"
-          title="Switch active partner"
-          aria-label="Switch active partner"
-        >
-          <span class="partner-pill-dot"></span>
-          <span class="partner-pill-prefix"><span data-i18n="header.activePartnerPrefix">Active</span>:</span>
-          <strong id="activePartnerLabel">Husband</strong>
-        </button>
+          <!-- Active Partner Switcher -->
+          <button
+            type="button"
+            id="btnActivePartner"
+            class="partner-pill"
+            title="Switch active partner"
+            aria-label="Switch active partner"
+          >
+            <span class="partner-pill-dot"></span>
+            <span class="partner-pill-prefix"><span data-i18n="header.activePartnerPrefix">Active</span>:</span>
+            <strong id="activePartnerLabel">Husband</strong>
+          </button>
 
-        <!-- Currency Switcher -->
-        <div class="control-select-wrap">
-          <label for="currencySelect" class="sr-only" data-i18n="header.currencyLabel">Currency</label>
-          <select id="currencySelect" class="control-select mono-num no-privacy-blur" aria-label="Currency"></select>
-        </div>
+          <!-- Currency Switcher -->
+          <div class="control-select-wrap">
+            <label for="currencySelect" class="sr-only" data-i18n="header.currencyLabel">Currency</label>
+            <select id="currencySelect" class="control-select mono-num no-privacy-blur" aria-label="Currency"></select>
+          </div>
 
-        <!-- Privacy Mode Toggle (Blur Amounts) -->
-        <button type="button" id="btnPrivacyToggle" class="icon-btn" aria-label="Toggle privacy mode" title="Hide amounts">
-          <svg id="iconEyeOpen" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
-            <circle cx="12" cy="12" r="3" />
-          </svg>
-          <svg id="iconEyeOff" class="icon-sm hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
-            <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
-            <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
-            <line x1="2" y1="2" x2="22" y2="22" />
-          </svg>
-        </button>
-
-        <!-- Theme Toggle -->
-        <button type="button" id="btnThemeToggle" class="icon-btn" aria-label="Toggle color theme" title="Toggle theme">
-          <svg id="iconSun" class="icon-sm hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="12" cy="12" r="4" />
-            <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
-          </svg>
-          <svg id="iconMoon" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
-          </svg>
-        </button>
-
-        <!-- Daily Actions + Consolidated More Menu (⋮) -->
-        <div class="topbar-actions">
           <button type="button" id="btnInstallPwa" class="btn-primary btn-sm-h hidden" data-i18n="header.installApp">
             Install App
           </button>
           <button type="button" id="btnOpenSyncModal" class="btn-ghost btn-sm sync-trigger-btn">
             <span class="sync-dot" id="syncStatusDot"></span>
             <span id="syncStatusLabel" data-i18n="header.syncBackup">Protect &amp; Sync Data</span>
+          </button>
+        </div>
+
+        <!-- Quick Utility Icons + Consolidated More Menu (⋮) -->
+        <div class="topbar-actions topbar-quick-icons">
+          <!-- Privacy Mode Toggle (Blur Amounts) -->
+          <button type="button" id="btnPrivacyToggle" class="icon-btn" aria-label="Toggle privacy mode" title="Hide amounts">
+            <svg id="iconEyeOpen" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z" />
+              <circle cx="12" cy="12" r="3" />
+            </svg>
+            <svg id="iconEyeOff" class="icon-sm hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+              <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c6.5 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+              <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3.5 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+              <line x1="2" y1="2" x2="22" y2="22" />
+            </svg>
+          </button>
+
+          <!-- Theme Toggle -->
+          <button type="button" id="btnThemeToggle" class="icon-btn" aria-label="Toggle color theme" title="Toggle theme">
+            <svg id="iconSun" class="icon-sm hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2m0 16v2M4.93 4.93l1.41 1.41m11.32 11.32 1.41 1.41M2 12h2m16 0h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg id="iconMoon" class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
           </button>
 
           <div class="more-menu-wrap" id="moreMenuWrap">

@@ -109,12 +109,25 @@
       showToast(tr('toasts.partnerSwitched', { partner: getPartnerLabel(App.state.activePartner) }));
     });
 
-    // Privacy Mode (Blur Nominal)
+    // Privacy Mode (Blur Nominal + Tap-to-Peek on Touch Devices)
     document.getElementById('btnPrivacyToggle').addEventListener('click', () => {
       App.state.privacyMode = !App.state.privacyMode;
       saveState();
       applyPrivacyMode();
       showToast(App.state.privacyMode ? tr('toasts.privacyEnabled') : tr('toasts.privacyDisabled'));
+    });
+
+    const privacySelectors =
+      '.mono-num:not(.no-privacy-blur):not(.month-picker):not(.cal-day-num):not(.insight-index):not(.onb-step-counter):not(.payday-num), .kpi-value:not(.no-privacy-blur), .tx-amount, .income-total-value, .kpi-mini-val, .bill-amount, .goal-saved, .goal-target, .split-big-val, .conv-result-val, .stat-val';
+    document.addEventListener('click', (e) => {
+      if (!document.body.classList.contains('privacy-mode')) return;
+      const target = e.target.closest(privacySelectors);
+      if (!target || target.closest('button, a, input, select, textarea')) return;
+      const peekOn = target.classList.toggle('is-peeked');
+      clearTimeout(target._peekTimer);
+      if (peekOn) {
+        target._peekTimer = setTimeout(() => target.classList.remove('is-peeked'), 3500);
+      }
     });
 
     // More Menu Dropdown (⋮)
@@ -1522,6 +1535,7 @@
     bindEvents();
 
     // Handle PWA deep-link hashes (#transactions, #bills, etc.) both on initial load and hashchange
+    document.body.dataset.activeTab = 'overview';
     const applyHashTab = () => {
       const hashTab = (location.hash || '').replace('#', '');
       if (['overview', 'transactions', 'bills', 'goals', 'couple'].includes(hashTab)) {

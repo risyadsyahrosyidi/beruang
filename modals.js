@@ -55,6 +55,7 @@
      Modal Openers (Add & Edit Modes)
      ------------------------------------------------------------------------ */
   function switchTab(tabId) {
+    document.body.dataset.activeTab = tabId;
     document.querySelectorAll('.nav-tab').forEach((btn) => {
       const isAct = btn.dataset.tab === tabId;
       btn.classList.toggle('active', isAct);
