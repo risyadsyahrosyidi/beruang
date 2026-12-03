@@ -1552,26 +1552,62 @@
       })
       .join('');
   }
+let converterLiveRates = null;
+let converterRateSource = 'static';
+let converterRateUpdatedAt = null;
 
-  function renderConverter() {
-    const amount = Number(state.converter.amount) || 0;
-    const { from, to } = state.converter;
-    document.getElementById('convResultValue').textContent = fmtLocal(Currency.convert(amount, from, to), to);
-    document.getElementById('convRateLine').textContent = tr('converter.rateLine', {
+function getConverterRate(from, to) {
+  if (from === to) return 1;
+  const rates = converterLiveRates || Currency.rates || {};
+  const rFrom = Number(rates[from]) || 1;
+  const rTo = Number(rates[to]) || 1;
+  return rTo / rFrom;
+}
+
+async function refreshConverterLiveRates(force = true) {
+  try {
+    const res = await Currency.fetchLiveRates(force);
+    if (res && res.ok && Currency.rates) {
+      converterLiveRates = { ...Currency.rates };
+      converterRateSource = Currency.source || 'live';
+      converterRateUpdatedAt = Currency.updatedAt || Date.now();
+    }
+  } catch (e) {
+    // Gunakan kurs yang sudah ada jika gagal ambil live rate
+  }
+  renderConverter();
+  return { ok: Boolean(converterLiveRates) };
+}
+ function renderConverter() {
+  const amount = Number(state.converter.amount) || 0;
+  const { from, to } = state.converter;
+  const rate = getConverterRate(from, to);
+  const converted = amount * rate;
+
+  document.getElementById('convResultValue').textContent = fmtLocal(converted, to);
+  const statusSuffix =
+    converterRateSource === 'live'
+      ? ' · Live'
+      : converterRateSource === 'cached'
+      ? ' · Cached'
+      : ' · Static';
+  document.getElementById('convRateLine').textContent =
+    tr('converter.rateLine', {
       from,
       to,
-      rate: Currency.formatRate(Currency.getRate(from, to)),
-    });
+      rate: Currency.formatRate(rate),
+    }) + statusSuffix;
 
-    const base = state.currency;
-    document.getElementById('quickRatesTitle').textContent = tr('converter.quickRates', { base });
-    const featured = ['USD', 'EUR', 'IDR', 'CZK', 'GBP', 'SGD'].filter((c) => c !== base).slice(0, 4);
-    document.getElementById('quickRatesChips').innerHTML = featured
-      .map(
-        (code) =>
-          `<button type="button" class="rate-chip" data-quick-to="${code}"><strong>${code}</strong><span>${Currency.formatRate(Currency.getRate(base, code))}</span></button>`
-      )
-      .join('');
+  const base = state.currency;
+  document.getElementById('quickRatesTitle').textContent = tr('converter.quickRates', { base });
+  const featured = ['USD', 'EUR', 'IDR', 'CZK', 'GBP', 'SGD'].filter((c) => c !== base).slice(0, 4);
+  document.getElementById('quickRatesChips').innerHTML = featured
+    .map(
+      (code) =>
+        `<button type="button" class="rate-chip" data-quick-to="${code}"><strong>${code}</strong><span>${Currency.formatRate(getConverterRate(base, code))}</span></button>`
+    )
+    .join('');
+}
   }
 
   function renderSmartInsights(m) {
@@ -3360,13 +3396,13 @@
       applyStaticTranslations();
     });
 
-    document.getElementById('btnRefreshRates').addEventListener('click', async () => {
-      const btn = document.getElementById('btnRefreshRates');
-      btn.classList.add('spinning');
-      const res = await Currency.fetchLiveRates(true);
-      btn.classList.remove('spinning');
-      renderAll();
-      showToast(res.ok ? tr('toasts.ratesUpdated') : tr('toasts.ratesFailed'));
+   document.getElementById('btnRefreshRates').addEventListener('click', async () => {
+  const btn = document.getElementById('btnRefreshRates');
+  btn.classList.add('spinning');
+  const res = await refreshConverterLiveRates(true);
+  btn.classList.remove('spinning');
+  renderRateStatus();
+  showToast(res.ok ? tr('toasts.ratesUpdated') : tr('toasts.ratesFailed'));
     });
 
     // PWA Install Button
@@ -4527,7 +4563,7 @@
      Bootstrap + Cross-Tab Live Sync + PWA Registration
      ------------------------------------------------------------------------ */
   async function init() {
-    Currency.initFromCache();
+    // Currency.initFromCache(); //
     ensureActiveSnapshot();
     populateCurrencyDropdowns();
     populateDynamicSelects();
@@ -4562,7 +4598,9 @@
     Sync.initPwa((canInstall) => {
       document.getElementById('btnInstallPwa').classList.toggle('hidden', !canInstall);
     });
-
+     await refreshConverterLiveRates(false);
+  }
+     
     // Background live exchange rates
     const res = await Currency.fetchLiveRates(false);
     if (res.ok) renderAll();
