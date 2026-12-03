@@ -1,14 +1,14 @@
-# BERUANG v4.0.1 PRO — Smart Couple Finance OS
+# BERUANG v4.0.3 PRO — Smart Couple Finance OS
 
 **Smart Money. Happier Together.**
 
 **BERUANG** is a zero-dependency, monochrome editorial FinTech Progressive Web App (PWA) crafted for couples and young households to master their money as a team — with enterprise-grade accuracy, local-first security, and effortless multi-device UX.
 
-## Core Capabilities (v4.0.1 PRO)
+## Core Capabilities (v4.0.3 PRO)
 
 1. **Smart Allocation Strategy & Monthly Snapshots**: Flexible household budgeting (including `50/30/20 Classic`, `55/25/20 Newlywed`, and `45/25/30 Fast Freedom` presets) with isolated monthly snapshots (`YYYY-MM`), one-click **Copy Last Month**, **Compound 5-Year Wealth Projection** (adjustable `0–30%` expected return), and **Emergency Fund Runway** (in months of essential Primary coverage).
 2. **Precision Math & Cross-Month Accuracy**: Hardened against floating-point drift, `-0.00`, `NaN`, `Infinity`, and division-by-zero; accurate active-month transaction dating, cross-month recurring bill statuses, non-settlement calendar dots, and daily average spending across past/current/future periods.
-3. **Daily Transactions with Historical FX Rate Lock**: Permanently locks `originalAmount`, `originalCurrency`, and `fxRateAtTime` across 12 live currencies so historical expenses never drift as exchange rates change.
+3. **Static Nominal Precision + Optional Live Currency Converter**: Household budgets, incomes, bills, goals, debts, and transactions use immutable static conversion rates with 6-decimal internal USD precision so user-entered amounts (IDR, CZK, EUR, USD, etc.) never drift with market FX fluctuations, while the **Live Currency Converter Drawer** remains available anytime to inspect real-time exchange rates.
 4. **Enterprise-Grade Security Hardening**:
    - **Cloud Sync Conflict Detection** before pushing (choose *Pull Latest* vs *Force Push*).
    - **Optional Client-Side E2E Encryption** (`AES-256-GCM` + `PBKDF2-SHA256`, 120k iterations) via Web Crypto API for Supabase & Firebase Realtime DB sync.
@@ -22,7 +22,7 @@
    - **RFC 5545 `.ics` Calendar Export** with H-1 `VALARM` reminders for paydays, bills, loans, and savings.
    - **5-Second Undo Toast** across Budget, Transactions, Bills, Goals, Debts, and Couple Hub deletes.
    - **Mobile-First Ergonomics**: `44×44px` minimum touch targets, `safe-area-inset-bottom`, Fixed Bottom Navigation, Bottom Sheet modals, Privacy Mode blur toggle, and clean 1–2 page executive `@media print` statement.
-6. **Multilingual (`EN` / `ID` / `CS`) & Offline PWA**: Full real-time translation across English (default), Bahasa Indonesia, and Čeština with `sw.js` (`beruang-pwa-v4.0.1-pro`) and `manifest.json`.
+6. **Multilingual (`EN` / `ID` / `CS`) & Offline PWA**: Full real-time translation across English (default), Bahasa Indonesia, and Čeština with `sw.js` (`beruang-pwa-v4.0.3-pro`) and `manifest.json`.
 
 ## How to Run
 

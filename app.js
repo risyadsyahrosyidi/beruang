@@ -9,7 +9,7 @@
 
 (function () {
   const { I18N, t, Currency, Analytics, Sync, MathUtils } = window.BERUANG;
-  const { safeNum, roundCents, clampNum, safeDiv } = MathUtils;
+  const { safeNum, roundCents, roundUsd, clampNum, safeDiv } = MathUtils;
   const STORAGE_KEY = 'beruang_state_v4';
   const LEGACY_V3_KEY = 'beruang_state_v3';
   const LEGACY_V2_KEY = 'beruang_state_v2';
@@ -569,16 +569,16 @@
       };
     }
 
-    // Sanitize monthly budget snapshots
+    // Sanitize monthly budget snapshots (preserve 6-decimal USD precision for lossless IDR/CZK/KRW round-trips)
     const cleanBudgets = {};
     Object.keys(s.monthlyBudgets || {}).forEach((ymKey) => {
       if (!/^\d{4}-\d{2}$/.test(ymKey)) return;
       const b = s.monthlyBudgets[ymKey] || {};
       cleanBudgets[ymKey] = {
         incomeUsd: {
-          partner1: roundCents(clampNum(b.incomeUsd?.partner1, 0, 1e11)),
-          partner2: roundCents(clampNum(b.incomeUsd?.partner2, 0, 1e11)),
-          extra: roundCents(clampNum(b.incomeUsd?.extra, 0, 1e11)),
+          partner1: roundUsd(clampNum(b.incomeUsd?.partner1, 0, 1e11)),
+          partner2: roundUsd(clampNum(b.incomeUsd?.partner2, 0, 1e11)),
+          extra: roundUsd(clampNum(b.incomeUsd?.extra, 0, 1e11)),
         },
         ratios: {
           primary: Math.round(clampNum(b.ratios?.primary ?? 50, 0, 100)),
@@ -591,7 +591,7 @@
           tier: validTier(e.tier),
           category: validCat(e.category),
           payer: validPayer(e.payer),
-          amountUsd: roundCents(clampNum(e.amountUsd, 0, 1e11)),
+          amountUsd: roundUsd(clampNum(e.amountUsd, 0, 1e11)),
           paid: Boolean(e.paid),
         })),
         ...(b.historicalActual ? { historicalActual: b.historicalActual } : {}),
@@ -603,7 +603,7 @@
     s.transactions = (Array.isArray(rawObj.transactions) ? rawObj.transactions : def.transactions).map((tx, i) => {
       const origCur = Currency.currencies[tx.originalCurrency] ? tx.originalCurrency : 'USD';
       const fx = Math.max(1e-6, safeNum(tx.fxRateAtTime, 1));
-      const amtUsd = roundCents(clampNum(tx.amountUsd, 0, 1e11));
+      const amtUsd = roundUsd(clampNum(tx.amountUsd, 0, 1e11));
       const origAmt = Number.isFinite(Number(tx.originalAmount)) ? clampNum(tx.originalAmount, 0, 1e12) : amtUsd;
       return {
         ...tx,
@@ -628,7 +628,7 @@
       category: validCat(b.category),
       tier: validTier(b.tier),
       payer: validPayer(b.payer),
-      amountUsd: roundCents(clampNum(b.amountUsd, 0, 1e11)),
+      amountUsd: roundUsd(clampNum(b.amountUsd, 0, 1e11)),
       dueDay: Math.round(clampNum(b.dueDay ?? 1, 1, 28)),
       syncToBudget: b.syncToBudget !== undefined ? Boolean(b.syncToBudget) : true,
     }));
@@ -638,22 +638,22 @@
       id: String(g.id || `goal_migr_${i}`),
       name: String(g.name || 'Goal').slice(0, 90),
       type: GOAL_TYPES.includes(g.type) ? g.type : 'personal',
-      targetUsd: roundCents(clampNum(g.targetUsd, 1, 1e11)),
-      savedUsd: roundCents(clampNum(g.savedUsd, 0, 1e11)),
-      monthlyContributionUsd: roundCents(clampNum(g.monthlyContributionUsd, 0, 1e10)),
+      targetUsd: roundUsd(clampNum(g.targetUsd, 1, 1e11)),
+      savedUsd: roundUsd(clampNum(g.savedUsd, 0, 1e11)),
+      monthlyContributionUsd: roundUsd(clampNum(g.monthlyContributionUsd, 0, 1e10)),
       contributionDay: Math.round(clampNum(g.contributionDay ?? 5, 1, 28)),
     }));
 
     s.debts = (Array.isArray(rawObj.debts) ? rawObj.debts : def.debts).map((d, i) => {
-      const bal = roundCents(clampNum(d.balanceUsd, 0, 1e11));
-      const orig = Math.max(bal, roundCents(clampNum(d.originalUsd, 1, 1e11)));
+      const bal = roundUsd(clampNum(d.balanceUsd, 0, 1e11));
+      const orig = Math.max(bal, roundUsd(clampNum(d.originalUsd, 1, 1e11)));
       return {
         ...d,
         id: String(d.id || `debt_migr_${i}`),
         name: String(d.name || 'Loan').slice(0, 90),
         originalUsd: orig,
         balanceUsd: bal,
-        monthlyInstallmentUsd: roundCents(clampNum(d.monthlyInstallmentUsd, 1, 1e10)),
+        monthlyInstallmentUsd: roundUsd(clampNum(d.monthlyInstallmentUsd, 1, 1e10)),
         apr: clampNum(d.apr, 0, 100),
         dueDay: Math.round(clampNum(d.dueDay ?? 15, 1, 28)),
         syncToBudget: d.syncToBudget !== undefined ? Boolean(d.syncToBudget) : false,
@@ -1552,62 +1552,48 @@
       })
       .join('');
   }
-let converterLiveRates = null;
-let converterRateSource = 'static';
-let converterRateUpdatedAt = null;
-
-function getConverterRate(from, to) {
-  if (from === to) return 1;
-  const rates = converterLiveRates || Currency.rates || {};
-  const rFrom = Number(rates[from]) || 1;
-  const rTo = Number(rates[to]) || 1;
-  return rTo / rFrom;
-}
-
-async function refreshConverterLiveRates(force = true) {
-  try {
-    const res = await Currency.fetchLiveRates(force);
-    if (res && res.ok && Currency.rates) {
-      converterLiveRates = { ...Currency.rates };
-      converterRateSource = Currency.source || 'live';
-      converterRateUpdatedAt = Currency.updatedAt || Date.now();
+  async function refreshConverterLiveRates(force = true) {
+    try {
+      const res = await Currency.fetchLiveRates(force);
+      renderConverter();
+      renderRateStatus();
+      return { ok: Boolean(res && res.ok) };
+    } catch (e) {
+      renderConverter();
+      renderRateStatus();
+      return { ok: false };
     }
-  } catch (e) {
-    // Gunakan kurs yang sudah ada jika gagal ambil live rate
   }
-  renderConverter();
-  return { ok: Boolean(converterLiveRates) };
-}
- function renderConverter() {
-  const amount = Number(state.converter.amount) || 0;
-  const { from, to } = state.converter;
-  const rate = getConverterRate(from, to);
-  const converted = amount * rate;
 
-  document.getElementById('convResultValue').textContent = fmtLocal(converted, to);
-  const statusSuffix =
-    converterRateSource === 'live'
-      ? ' · Live'
-      : converterRateSource === 'cached'
-      ? ' · Cached'
-      : ' · Static';
-  document.getElementById('convRateLine').textContent =
-    tr('converter.rateLine', {
-      from,
-      to,
-      rate: Currency.formatRate(rate),
-    }) + statusSuffix;
+  function renderConverter() {
+    const amount = Number(state.converter.amount) || 0;
+    const { from, to } = state.converter;
+    const rate = Currency.getLiveRate(from, to);
+    const converted = Currency.convertLive(amount, from, to);
 
-  const base = state.currency;
-  document.getElementById('quickRatesTitle').textContent = tr('converter.quickRates', { base });
-  const featured = ['USD', 'EUR', 'IDR', 'CZK', 'GBP', 'SGD'].filter((c) => c !== base).slice(0, 4);
-  document.getElementById('quickRatesChips').innerHTML = featured
-    .map(
-      (code) =>
-        `<button type="button" class="rate-chip" data-quick-to="${code}"><strong>${code}</strong><span>${Currency.formatRate(getConverterRate(base, code))}</span></button>`
-    )
-    .join('');
-    
+    document.getElementById('convResultValue').textContent = fmtLocal(converted, to);
+    const statusSuffix =
+      Currency.liveSource === 'live'
+        ? ' · Live'
+        : Currency.liveSource === 'cached'
+        ? ' · Cached'
+        : ' · Static';
+    document.getElementById('convRateLine').textContent =
+      tr('converter.rateLine', {
+        from,
+        to,
+        rate: Currency.formatRate(rate),
+      }) + statusSuffix;
+
+    const base = state.currency;
+    document.getElementById('quickRatesTitle').textContent = tr('converter.quickRates', { base });
+    const featured = ['USD', 'EUR', 'IDR', 'CZK', 'GBP', 'SGD'].filter((c) => c !== base).slice(0, 4);
+    document.getElementById('quickRatesChips').innerHTML = featured
+      .map(
+        (code) =>
+          `<button type="button" class="rate-chip" data-quick-to="${code}"><strong>${code}</strong><span>${Currency.formatRate(Currency.getLiveRate(base, code))}</span></button>`
+      )
+      .join('');
   }
 
   function renderSmartInsights(m) {
@@ -1997,7 +1983,7 @@ async function refreshConverterLiveRates(force = true) {
     let paidCount = 0;
 
     bills.forEach((b) => {
-      monthlyTotal = roundCents(monthlyTotal + monthlyEquivalentUsd(b));
+      monthlyTotal = roundUsd(monthlyTotal + monthlyEquivalentUsd(b));
       if (b.lastPaidMonth === state.month) {
         paidCount += 1;
       } else if (!isFutureMonth && !isPastMonth) {
@@ -2832,7 +2818,7 @@ async function refreshConverterLiveRates(force = true) {
     document.getElementById('lblContribAmount').textContent = tr('contributeModal.amountLabel', { currency: state.currency });
     document.getElementById('contribGoalMeta').textContent = `${goal.name} · ${fmt(goal.savedUsd)} / ${fmt(goal.targetUsd)}`;
 
-    const remUsd = Math.max(0, roundCents((Number(goal.targetUsd) || 0) - (Number(goal.savedUsd) || 0)));
+    const remUsd = Math.max(0, roundUsd((Number(goal.targetUsd) || 0) - (Number(goal.savedUsd) || 0)));
     const defaultUsd = goal.monthlyContributionUsd > 0 ? goal.monthlyContributionUsd : Math.min(100, remUsd || 100);
     document.getElementById('contribAmountInput').value = Currency.roundForInput(
       Currency.fromUsd(defaultUsd, state.currency),
@@ -3879,7 +3865,7 @@ async function refreshConverterLiveRates(force = true) {
             title: bill.name,
             category: bill.category,
             tier: bill.tier,
-            amountUsd: roundCents(bill.amountUsd),
+            amountUsd: roundUsd(bill.amountUsd),
             originalAmount: origAmt,
             originalCurrency: state.currency,
             fxRateAtTime: Math.max(1e-6, rateNow),
@@ -3986,9 +3972,9 @@ async function refreshConverterLiveRates(force = true) {
     const applyContribChip = (chipId) => {
       const goal = (state.savingsGoals || []).find((g) => g.id === contributingGoalId);
       if (!goal) return;
-      const remUsd = Math.max(0, roundCents((Number(goal.targetUsd) || 0) - (Number(goal.savedUsd) || 0)));
+      const remUsd = Math.max(0, roundUsd((Number(goal.targetUsd) || 0) - (Number(goal.savedUsd) || 0)));
       let targetUsd = Number(goal.monthlyContributionUsd) || 100;
-      if (chipId === 'btnChip25') targetUsd = remUsd > 0 ? roundCents(remUsd * 0.25) : targetUsd;
+      if (chipId === 'btnChip25') targetUsd = remUsd > 0 ? roundUsd(remUsd * 0.25) : targetUsd;
       else if (chipId === 'btnChipComplete') targetUsd = remUsd > 0 ? remUsd : targetUsd;
       document.getElementById('contribAmountInput').value = Currency.roundForInput(
         Currency.fromUsd(Math.max(0.01, targetUsd), state.currency),
@@ -4013,8 +3999,8 @@ async function refreshConverterLiveRates(force = true) {
       inFlight.submit = true;
       try {
         const rateNow = Math.max(1e-6, Currency.getRate('USD', state.currency));
-        const addUsd = roundCents(safeDiv(num, rateNow, 0));
-        goal.savedUsd = roundCents((Number(goal.savedUsd) || 0) + addUsd);
+        const addUsd = roundUsd(safeDiv(num, rateNow, 0));
+        goal.savedUsd = roundUsd((Number(goal.savedUsd) || 0) + addUsd);
         state.transactions.unshift({
           id: `tx_goal_${Date.now()}`,
           dateTime: getDateTimeForActiveMonth(goal.contributionDay || 5),
@@ -4068,9 +4054,9 @@ async function refreshConverterLiveRates(force = true) {
       const debt = state.debts[idx];
 
       if (btn.dataset.debtAction === 'pay') {
-        const payUsd = roundCents(Math.min(Number(debt.balanceUsd) || 0, Number(debt.monthlyInstallmentUsd) || 0));
+        const payUsd = roundUsd(Math.min(Number(debt.balanceUsd) || 0, Number(debt.monthlyInstallmentUsd) || 0));
         if (payUsd <= 0) return;
-        debt.balanceUsd = roundCents(Math.max(0, (Number(debt.balanceUsd) || 0) - payUsd));
+        debt.balanceUsd = roundUsd(Math.max(0, (Number(debt.balanceUsd) || 0) - payUsd));
         const rateNow = Math.max(1e-6, Currency.getRate('USD', state.currency));
         state.transactions.unshift({
           id: `tx_debt_${Date.now()}`,
@@ -4135,7 +4121,7 @@ async function refreshConverterLiveRates(force = true) {
         title: `Fair Split Settlement (${getPartnerLabel(from)} → ${getPartnerLabel(to)})`,
         category: 'other',
         tier: 'primary',
-        amountUsd: roundCents(usd),
+        amountUsd: roundUsd(usd),
         originalAmount: Currency.roundForInput(usd * rateNow, state.currency),
         originalCurrency: state.currency,
         fxRateAtTime: rateNow,
@@ -4384,7 +4370,7 @@ async function refreshConverterLiveRates(force = true) {
           existingTx && existingTx.originalCurrency === origCurrency && Number(existingTx.fxRateAtTime) > 0
             ? Math.max(1e-6, safeNum(existingTx.fxRateAtTime, 1))
             : Math.max(1e-6, Currency.getRate('USD', origCurrency));
-        const amountUsd = roundCents(safeDiv(origAmount, fxRateAtTime, 0));
+        const amountUsd = roundUsd(safeDiv(origAmount, fxRateAtTime, 0));
 
         if (existingTx) {
           existingTx.title = title;
@@ -4563,7 +4549,8 @@ async function refreshConverterLiveRates(force = true) {
      Bootstrap + Cross-Tab Live Sync + PWA Registration
      ------------------------------------------------------------------------ */
   async function init() {
-    // Currency.initFromCache(); //
+    // Warm up live FX cache strictly for the optional Live Currency Converter (never touches static app rates)
+    Currency.initFromCache();
     ensureActiveSnapshot();
     populateCurrencyDropdowns();
     populateDynamicSelects();
@@ -4599,49 +4586,66 @@ async function refreshConverterLiveRates(force = true) {
       document.getElementById('btnInstallPwa').classList.toggle('hidden', !canInstall);
     });
 
+    // Fetch live market FX rates in background exclusively for Live Currency Converter Drawer
     await refreshConverterLiveRates(false);
   }
 
   document.addEventListener('DOMContentLoaded', init);
 
-// Auto-Pull real-time: tarik & terapkan update dari pasangan tiap 15 detik & saat buka app
-(function setupRealtimeAutoPull() {
-  let isPulling = false;
-  async function silentPull() {
-    if (isPulling || !Sync.isConfigured()) return;
-    // Jangan ganggu jika user sedang mengetik atau sedang buka modal
-    const tag = document.activeElement && document.activeElement.tagName;
-    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
-    const anyModalOpen = Array.from(document.querySelectorAll('.modal-backdrop')).some(
-      (m) => !m.classList.contains('hidden')
-    );
-    if (anyModalOpen) return;
+  // Safe Real-Time Auto-Pull: only pulls when remote is strictly newer AND no local auto-push is queued
+  (function setupRealtimeAutoPull() {
+    let isPulling = false;
+    async function silentPull() {
+      if (isPulling || inFlight.push || inFlight.pull || Sync.hasPendingPush() || !Sync.isConfigured()) return;
+      // Never interrupt active typing, open modals, or PIN lock screen
+      const tag = document.activeElement && document.activeElement.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      const pinOverlay = document.getElementById('pinLockOverlay');
+      if (pinOverlay && !pinOverlay.classList.contains('hidden')) return;
+      const anyModalOpen = Array.from(document.querySelectorAll('.modal-backdrop')).some(
+        (m) => !m.classList.contains('hidden')
+      );
+      if (anyModalOpen) return;
 
-    isPulling = true;
-    try {
-      const res = await Sync.pullFromCloud();
-      if (res && res.ok && res.state) {
-        const nextState = normalizeState(res.state, true);
-        if (JSON.stringify(nextState) !== JSON.stringify(state)) {
-          state = nextState;
-          state.onboardingCompleted = true;
-          syncCalendarToStateMonth();
-          saveState(true);
-          populateCurrencyDropdowns();
-          renderAll();
+      isPulling = true;
+      try {
+        // Lightweight metadata check first — avoid pulling stale/unchanged snapshots
+        const remoteUpdatedAt = await Sync.fetchRemoteMetadata();
+        if (!remoteUpdatedAt) return;
+        const lastSyncedAt = Sync.getConfig().lastSyncedAt;
+        if (lastSyncedAt) {
+          const remoteMs = Date.parse(remoteUpdatedAt);
+          const localMs = Date.parse(lastSyncedAt);
+          if (Number.isFinite(remoteMs) && Number.isFinite(localMs) && remoteMs <= localMs + 1000) {
+            return;
+          }
         }
-      }
-    } catch (e) {
-      // Abaikan error jaringan sementara
-    } finally {
-      isPulling = false;
-    }
-  }
+        // Re-check pending local edits before applying remote payload
+        if (inFlight.push || Sync.hasPendingPush()) return;
 
-  setTimeout(silentPull, 2500);
-  setInterval(silentPull, 15000);
-  document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible') silentPull();
-  });
-})();
+        const res = await Sync.pullFromCloud();
+        if (res && res.ok && res.state && !inFlight.push && !Sync.hasPendingPush()) {
+          const nextState = normalizeState(res.state, true);
+          if (JSON.stringify(nextState) !== JSON.stringify(state)) {
+            state = nextState;
+            state.onboardingCompleted = true;
+            syncCalendarToStateMonth();
+            saveState(true);
+            populateCurrencyDropdowns();
+            renderAll();
+          }
+        }
+      } catch (e) {
+        // Ignore transient network errors
+      } finally {
+        isPulling = false;
+      }
+    }
+
+    setTimeout(silentPull, 2500);
+    setInterval(silentPull, 15000);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') silentPull();
+    });
+  })();
 })();

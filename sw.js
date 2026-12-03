@@ -3,7 +3,7 @@
    Offline-capable asset caching (Network-First for app shell, Cache Fallback)
    ========================================================================== */
 
-const CACHE_NAME = 'beruang-pwa-v4.0.2-pro-v3';
+const CACHE_NAME = 'beruang-pwa-v4.0.3-pro';
 const CORE_ASSETS = [
   './',
   './index.html',

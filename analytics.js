@@ -14,6 +14,7 @@
       window.BERUANG.MathUtils || {
         safeNum: (v, f = 0) => (Number.isFinite(Number(v)) ? Number(v) : f),
         roundCents: (n) => Math.round(((Number(n) || 0) + Number.EPSILON) * 100) / 100,
+        roundUsd: (n) => Math.round(((Number(n) || 0) + Number.EPSILON) * 1e6) / 1e6,
         clampNum: (v, min, max) => Math.min(max, Math.max(min, Number(v) || 0)),
         safeDiv: (a, b, f = 0) => (Math.abs(Number(b) || 0) < 1e-9 ? f : (Number(a) || 0) / Number(b)),
       }
@@ -110,7 +111,7 @@
      1. Core Monthly Metrics + Compound 5Y + Emergency Fund Runway
      ------------------------------------------------------------------------ */
   function computeMetrics(state) {
-    const { safeNum, roundCents, clampNum, safeDiv } = M();
+    const { safeNum, roundCents, roundUsd, clampNum, safeDiv } = M();
     const activeMonth = state.month || getCurrentYearMonth();
     const prevMonth = getPrevMonthStr(activeMonth, 1);
     const snap = getMonthBudget(state, activeMonth);
@@ -118,7 +119,7 @@
     const inc1 = clampNum(snap.incomeUsd?.partner1, 0, 1e11);
     const inc2 = clampNum(snap.incomeUsd?.partner2, 0, 1e11);
     const incExtra = clampNum(snap.incomeUsd?.extra, 0, 1e11);
-    const totalIncomeUsd = roundCents(inc1 + inc2 + incExtra);
+    const totalIncomeUsd = roundUsd(inc1 + inc2 + incExtra);
 
     const ratios = {
       primary: clampNum(snap.ratios?.primary, 0, 100),
@@ -126,9 +127,9 @@
       tertiary: clampNum(snap.ratios?.tertiary, 0, 100),
     };
     const targetsUsd = {
-      primary: roundCents(totalIncomeUsd * (ratios.primary / 100)),
-      secondary: roundCents(totalIncomeUsd * (ratios.secondary / 100)),
-      tertiary: roundCents(totalIncomeUsd * (ratios.tertiary / 100)),
+      primary: roundUsd(totalIncomeUsd * (ratios.primary / 100)),
+      secondary: roundUsd(totalIncomeUsd * (ratios.secondary / 100)),
+      tertiary: roundUsd(totalIncomeUsd * (ratios.tertiary / 100)),
     };
 
     const expenses = Array.isArray(snap.expenses) ? snap.expenses : [];
@@ -138,8 +139,8 @@
 
     expenses.forEach((item) => {
       const amt = clampNum(item.amountUsd, 0, 1e11);
-      if (plannedUsd[item.tier] !== undefined) plannedUsd[item.tier] = roundCents(plannedUsd[item.tier] + amt);
-      plannedByCategory[item.category] = roundCents((plannedByCategory[item.category] || 0) + amt);
+      if (plannedUsd[item.tier] !== undefined) plannedUsd[item.tier] = roundUsd(plannedUsd[item.tier] + amt);
+      plannedByCategory[item.category] = roundUsd((plannedByCategory[item.category] || 0) + amt);
       if (item.paid) paidCount += 1;
     });
 
@@ -155,21 +156,21 @@
       if (txYm === activeMonth) {
         monthTransactions.push(tx);
         if (!tx.isSettlement) {
-          if (actualUsd[tx.tier] !== undefined) actualUsd[tx.tier] = roundCents(actualUsd[tx.tier] + amt);
-          actualByCategory[tx.category] = roundCents((actualByCategory[tx.category] || 0) + amt);
+          if (actualUsd[tx.tier] !== undefined) actualUsd[tx.tier] = roundUsd(actualUsd[tx.tier] + amt);
+          actualByCategory[tx.category] = roundUsd((actualByCategory[tx.category] || 0) + amt);
         }
         if (tx.approvalStatus === 'pending') pendingTxApprovals += 1;
       } else if (txYm === prevMonth && !tx.isSettlement) {
-        prevByCategory[tx.category] = roundCents((prevByCategory[tx.category] || 0) + amt);
+        prevByCategory[tx.category] = roundUsd((prevByCategory[tx.category] || 0) + amt);
       }
     });
 
-    const totalPlannedUsd = roundCents(plannedUsd.primary + plannedUsd.secondary + plannedUsd.tertiary);
-    const totalActualUsd = roundCents(actualUsd.primary + actualUsd.secondary + actualUsd.tertiary);
+    const totalPlannedUsd = roundUsd(plannedUsd.primary + plannedUsd.secondary + plannedUsd.tertiary);
+    const totalActualUsd = roundUsd(actualUsd.primary + actualUsd.secondary + actualUsd.tertiary);
 
     const effectiveCommittedUsd = Math.max(totalPlannedUsd, totalActualUsd);
-    const remainingUsd = roundCents(totalIncomeUsd - totalPlannedUsd);
-    const actualRemainingUsd = roundCents(totalIncomeUsd - totalActualUsd);
+    const remainingUsd = roundUsd(totalIncomeUsd - totalPlannedUsd);
+    const actualRemainingUsd = roundUsd(totalIncomeUsd - totalActualUsd);
 
     const spentPct =
       totalIncomeUsd > 0
@@ -186,7 +187,7 @@
         const budget = plannedByCategory[cat] || 0;
         const actual = actualByCategory[cat] || 0;
         const prev = prevByCategory[cat] || 0;
-        const remaining = roundCents(budget - actual);
+        const remaining = roundUsd(budget - actual);
         const pctUsed = budget > 0 ? clampNum(safeDiv(actual, budget, 0) * 100, 0, 999) : actual > 0 ? 150 : 0;
         const matchingItem = expenses.find((e) => e.category === cat);
         const matchingTx = monthTransactions.find((x) => x.category === cat);
@@ -197,21 +198,21 @@
 
     // Compound Interest 5-Year Savings Projection
     const expectedReturnPct = clampNum(state.expectedReturnPct ?? 6, 0, 30);
-    const goalMonthlyTotalUsd = roundCents(
+    const goalMonthlyTotalUsd = roundUsd(
       (state.savingsGoals || []).reduce((sum, g) => sum + clampNum(g.monthlyContributionUsd, 0, 1e10), 0)
     );
     const monthlySavingsBaseUsd = Math.max(plannedUsd.tertiary, actualUsd.tertiary, goalMonthlyTotalUsd);
-    const monthlyWealthBuildUsd = roundCents(Math.max(0, monthlySavingsBaseUsd + Math.max(0, remainingUsd)));
-    const annualSavingsUsd = roundCents(monthlyWealthBuildUsd * 12);
+    const monthlyWealthBuildUsd = roundUsd(Math.max(0, monthlySavingsBaseUsd + Math.max(0, remainingUsd)));
+    const annualSavingsUsd = roundUsd(monthlyWealthBuildUsd * 12);
     const fiveYearSavingsUsd = computeCompoundFutureValue(monthlyWealthBuildUsd, expectedReturnPct, 60);
 
     // Emergency Fund Runway (Months of Essential Primary Coverage)
-    const totalEmergencyFundUsd = roundCents(
+    const totalEmergencyFundUsd = roundUsd(
       (state.savingsGoals || [])
         .filter((g) => g.type === 'emergency')
         .reduce((sum, g) => sum + clampNum(g.savedUsd, 0, 1e11), 0)
     );
-    const avgPrimaryMonthlySpendUsd = roundCents(
+    const avgPrimaryMonthlySpendUsd = roundUsd(
       Math.max(plannedUsd.primary, actualUsd.primary, targetsUsd.primary > 0 && plannedUsd.primary === 0 ? targetsUsd.primary : 0)
     );
     const efRunwayMonths =
@@ -236,7 +237,7 @@
     ['primary', 'secondary', 'tertiary'].forEach((tier) => {
       const usedTier = Math.max(plannedUsd[tier], actualUsd[tier]);
       if (totalIncomeUsd > 0 && usedTier > targetsUsd[tier] + 0.01) {
-        overPillars.push({ tier, overUsd: roundCents(usedTier - targetsUsd[tier]) });
+        overPillars.push({ tier, overUsd: roundUsd(usedTier - targetsUsd[tier]) });
       }
     });
 
@@ -313,7 +314,7 @@
      2. Multi-Month Cashflow Trend (6 or 12 Months)
      ------------------------------------------------------------------------ */
   function computeMonthlyTrends(state, monthsCount = 6, locale = 'en-US') {
-    const { clampNum, roundCents, safeDiv } = M();
+    const { clampNum, roundUsd, safeDiv } = M();
     const result = [];
     const baseYm = state.month || getCurrentYearMonth();
     const count = monthsCount === 12 ? 12 : 6;
@@ -322,7 +323,7 @@
       const ym = getPrevMonthStr(baseYm, i);
       const snap = state.monthlyBudgets && state.monthlyBudgets[ym];
       const incUsd = snap
-        ? roundCents(
+        ? roundUsd(
             clampNum(snap.incomeUsd?.partner1, 0, 1e11) +
               clampNum(snap.incomeUsd?.partner2, 0, 1e11) +
               clampNum(snap.incomeUsd?.extra, 0, 1e11)
@@ -334,8 +335,8 @@
       (state.transactions || []).forEach((tx) => {
         if (tx.isSettlement || !String(tx.dateTime || '').startsWith(ym)) return;
         const amt = clampNum(tx.amountUsd, 0, 1e11);
-        if (tx.tier === 'tertiary') tertiaryActualUsd = roundCents(tertiaryActualUsd + amt);
-        else consumptionUsd = roundCents(consumptionUsd + amt);
+        if (tx.tier === 'tertiary') tertiaryActualUsd = roundUsd(tertiaryActualUsd + amt);
+        else consumptionUsd = roundUsd(consumptionUsd + amt);
       });
 
       if (consumptionUsd === 0 && tertiaryActualUsd === 0 && snap && snap.historicalActual) {
@@ -344,7 +345,7 @@
       }
 
       const netSavingsUsd =
-        incUsd > 0 ? roundCents(Math.max(0, incUsd - consumptionUsd)) : roundCents(Math.max(0, tertiaryActualUsd));
+        incUsd > 0 ? roundUsd(Math.max(0, incUsd - consumptionUsd)) : roundUsd(Math.max(0, tertiaryActualUsd));
       const savingsRate = clampNum(safeDiv(netSavingsUsd, incUsd, 0) * 100, 0, 100);
 
       const [y, mo] = ym.split('-').map(Number);
@@ -369,8 +370,8 @@
      3. Fair Split Calculator (Proportional by Income or 50/50)
      ------------------------------------------------------------------------ */
   function computeFairSplit(state, m, mode = 'proportional') {
-    const { clampNum, roundCents, safeDiv } = M();
-    const partnerSum = roundCents(m.inc1 + m.inc2);
+    const { clampNum, roundCents, roundUsd, safeDiv } = M();
+    const partnerSum = roundUsd(m.inc1 + m.inc2);
     const p1SharePct = mode === 'equal' || partnerSum <= 0 ? 50 : clampNum(safeDiv(m.inc1, partnerSum, 0.5) * 100, 0, 100);
     const p2SharePct = roundCents(100 - p1SharePct);
 
@@ -383,26 +384,26 @@
     (m.monthTransactions || []).forEach((tx) => {
       const amt = clampNum(tx.amountUsd, 0, 1e11);
       if (tx.isSettlement) {
-        if (tx.settlementFrom === 'partner1') p1SettlementCreditUsd = roundCents(p1SettlementCreditUsd + amt);
-        else if (tx.settlementFrom === 'partner2') p2SettlementCreditUsd = roundCents(p2SettlementCreditUsd + amt);
+        if (tx.settlementFrom === 'partner1') p1SettlementCreditUsd = roundUsd(p1SettlementCreditUsd + amt);
+        else if (tx.settlementFrom === 'partner2') p2SettlementCreditUsd = roundUsd(p2SettlementCreditUsd + amt);
         return;
       }
-      if (tx.payer === 'partner1') p1OutOfPocketUsd = roundCents(p1OutOfPocketUsd + amt);
-      else if (tx.payer === 'partner2') p2OutOfPocketUsd = roundCents(p2OutOfPocketUsd + amt);
-      else jointPaidUsd = roundCents(jointPaidUsd + amt);
+      if (tx.payer === 'partner1') p1OutOfPocketUsd = roundUsd(p1OutOfPocketUsd + amt);
+      else if (tx.payer === 'partner2') p2OutOfPocketUsd = roundUsd(p2OutOfPocketUsd + amt);
+      else jointPaidUsd = roundUsd(jointPaidUsd + amt);
     });
 
-    const outOfPocketTotalUsd = roundCents(p1OutOfPocketUsd + p2OutOfPocketUsd);
-    const totalHouseholdSpendUsd = roundCents(jointPaidUsd + outOfPocketTotalUsd);
+    const outOfPocketTotalUsd = roundUsd(p1OutOfPocketUsd + p2OutOfPocketUsd);
+    const totalHouseholdSpendUsd = roundUsd(jointPaidUsd + outOfPocketTotalUsd);
 
-    const p1FairShareUsd = roundCents(outOfPocketTotalUsd * (p1SharePct / 100));
-    const p2FairShareUsd = roundCents(outOfPocketTotalUsd * (p2SharePct / 100));
+    const p1FairShareUsd = roundUsd(outOfPocketTotalUsd * (p1SharePct / 100));
+    const p2FairShareUsd = roundUsd(outOfPocketTotalUsd * (p2SharePct / 100));
 
-    const p1EffectivePaid = roundCents(p1OutOfPocketUsd + p1SettlementCreditUsd - p2SettlementCreditUsd);
-    const p2EffectivePaid = roundCents(p2OutOfPocketUsd + p2SettlementCreditUsd - p1SettlementCreditUsd);
+    const p1EffectivePaid = roundUsd(p1OutOfPocketUsd + p1SettlementCreditUsd - p2SettlementCreditUsd);
+    const p2EffectivePaid = roundUsd(p2OutOfPocketUsd + p2SettlementCreditUsd - p1SettlementCreditUsd);
 
-    const p1DiffUsd = roundCents(p1EffectivePaid - p1FairShareUsd);
-    const p2DiffUsd = roundCents(p2EffectivePaid - p2FairShareUsd);
+    const p1DiffUsd = roundUsd(p1EffectivePaid - p1FairShareUsd);
+    const p2DiffUsd = roundUsd(p2EffectivePaid - p2FairShareUsd);
 
     let transferFrom = null;
     let transferTo = null;

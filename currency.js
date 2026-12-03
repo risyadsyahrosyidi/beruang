@@ -24,6 +24,14 @@
     return Math.abs(rounded) < 0.0001 ? 0 : rounded;
   }
 
+  // High-precision internal USD rounding (6 decimals) so 0-decimal currencies like IDR/CZK/KRW
+  // never drift by ±Rp 80 or ±1 Kč on round-trips, reloads, or syncs.
+  function roundUsd(n) {
+    const val = safeNum(n, 0);
+    const rounded = Math.round((val + Number.EPSILON) * 1e6) / 1e6;
+    return Math.abs(rounded) < 1e-6 ? 0 : rounded;
+  }
+
   function clampNum(val, min = -MAX_SAFE_FINANCE, max = MAX_SAFE_FINANCE) {
     const n = safeNum(val, min);
     return Math.min(max, Math.max(min, n));
@@ -40,6 +48,7 @@
   window.BERUANG.MathUtils = {
     safeNum,
     roundCents,
+    roundUsd,
     clampNum,
     safeDiv,
     MAX_SAFE_FINANCE,
@@ -63,7 +72,9 @@
     KRW: { code: 'KRW', symbol: '₩', name: 'South Korean Won', decimals: 0, locale: 'ko-KR' },
   };
 
-  const FALLBACK_RATES = {
+  // Permanently static reference rates used for all household budget/transaction storage & display.
+  // Never overwritten by live FX fetches so user-entered amounts never drift over time or across devices.
+  const FIXED_REFERENCE_RATES = Object.freeze({
     USD: 1.0,
     EUR: 0.92,
     IDR: 16250,
@@ -76,16 +87,26 @@
     CAD: 1.39,
     MYR: 4.42,
     KRW: 1390,
-  };
+  });
 
   const CACHE_KEY = 'beruang_fx_cache_v1';
   const CACHE_TTL_MS = 1000 * 60 * 30;
 
   const CurrencyEngine = {
     currencies: CURRENCIES,
-    rates: { ...FALLBACK_RATES },
-    source: 'fallback',
-    updatedAt: null,
+    // Static immutable rates for dashboard, budgets, bills, goals, debts, and transactions
+    rates: FIXED_REFERENCE_RATES,
+    // Dedicated live market rates strictly for the optional Live Currency Converter Drawer
+    liveRates: { ...FIXED_REFERENCE_RATES },
+    liveSource: 'fallback',
+    liveUpdatedAt: null,
+
+    get source() {
+      return this.liveSource;
+    },
+    get updatedAt() {
+      return this.liveUpdatedAt;
+    },
 
     initFromCache() {
       try {
@@ -93,15 +114,15 @@
         if (!raw) return false;
         const parsed = JSON.parse(raw);
         if (parsed && parsed.rates && safeNum(parsed.rates.USD, 0) === 1) {
-          const clean = { ...FALLBACK_RATES };
+          const clean = { ...FIXED_REFERENCE_RATES };
           Object.keys(CURRENCIES).forEach((code) => {
             const r = safeNum(parsed.rates[code], 0);
             if (r > 0) clean[code] = r;
           });
-          this.rates = clean;
-          this.updatedAt = parsed.updatedAt || null;
+          this.liveRates = clean;
+          this.liveUpdatedAt = parsed.updatedAt || null;
           const age = Date.now() - safeNum(parsed.timestamp, 0);
-          this.source = age < CACHE_TTL_MS ? 'cached' : 'fallback';
+          this.liveSource = age < CACHE_TTL_MS ? 'cached' : 'fallback';
           return age < CACHE_TTL_MS;
         }
       } catch (e) {
@@ -113,7 +134,7 @@
     async fetchLiveRates(force = false) {
       if (!force) {
         const freshCache = this.initFromCache();
-        if (freshCache) return { ok: true, source: this.source };
+        if (freshCache) return { ok: true, source: this.liveSource };
       }
 
       const endpoints = [
@@ -140,17 +161,18 @@
             const filtered = {};
             Object.keys(CURRENCIES).forEach((code) => {
               const r = safeNum(extracted[code], 0);
-              filtered[code] = r > 0 ? r : FALLBACK_RATES[code];
+              filtered[code] = r > 0 ? r : FIXED_REFERENCE_RATES[code];
             });
-            this.rates = filtered;
-            this.source = 'live';
-            this.updatedAt = new Date().toISOString();
+            // Update ONLY liveRates (never mutate static Currency.rates!)
+            this.liveRates = filtered;
+            this.liveSource = 'live';
+            this.liveUpdatedAt = new Date().toISOString();
             try {
               localStorage.setItem(
                 CACHE_KEY,
                 JSON.stringify({
-                  rates: this.rates,
-                  updatedAt: this.updatedAt,
+                  rates: this.liveRates,
+                  updatedAt: this.liveUpdatedAt,
                   timestamp: Date.now(),
                 })
               );
@@ -165,14 +187,23 @@
       }
 
       this.initFromCache();
-      return { ok: false, source: this.source };
+      return { ok: false, source: this.liveSource };
     },
 
     convert(amount, fromCode, toCode) {
       const val = clampNum(amount, -MAX_SAFE_FINANCE, MAX_SAFE_FINANCE);
       if (fromCode === toCode) return val;
-      const fromRate = Math.max(1e-9, safeNum(this.rates[fromCode], FALLBACK_RATES[fromCode] || 1));
-      const toRate = Math.max(1e-9, safeNum(this.rates[toCode], FALLBACK_RATES[toCode] || 1));
+      const fromRate = Math.max(1e-9, safeNum(this.rates[fromCode], FIXED_REFERENCE_RATES[fromCode] || 1));
+      const toRate = Math.max(1e-9, safeNum(this.rates[toCode], FIXED_REFERENCE_RATES[toCode] || 1));
+      const res = safeDiv(val, fromRate, 0) * toRate;
+      return clampNum(res, -MAX_SAFE_FINANCE, MAX_SAFE_FINANCE);
+    },
+
+    convertLive(amount, fromCode, toCode) {
+      const val = clampNum(amount, -MAX_SAFE_FINANCE, MAX_SAFE_FINANCE);
+      if (fromCode === toCode) return val;
+      const fromRate = Math.max(1e-9, safeNum(this.liveRates[fromCode], FIXED_REFERENCE_RATES[fromCode] || 1));
+      const toRate = Math.max(1e-9, safeNum(this.liveRates[toCode], FIXED_REFERENCE_RATES[toCode] || 1));
       const res = safeDiv(val, fromRate, 0) * toRate;
       return clampNum(res, -MAX_SAFE_FINANCE, MAX_SAFE_FINANCE);
     },
@@ -187,6 +218,11 @@
 
     getRate(fromCode, toCode) {
       const r = this.convert(1, fromCode, toCode);
+      return r > 0 ? r : 1;
+    },
+
+    getLiveRate(fromCode, toCode) {
+      const r = this.convertLive(1, fromCode, toCode);
       return r > 0 ? r : 1;
     },
 

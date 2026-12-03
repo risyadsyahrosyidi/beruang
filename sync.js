@@ -27,6 +27,7 @@
   let broadcastChannel = null;
   let deferredInstallPrompt = null;
   let syncDebounceTimer = null;
+  let autoPushInFlight = false;
 
   function loadConfig() {
     try {
@@ -561,13 +562,23 @@
     }
   }
 
+  function hasPendingPush() {
+    return syncDebounceTimer !== null || autoPushInFlight;
+  }
+
   function scheduleAutoPush(getStateFn, onStatus) {
     if (!syncConfig.autoSync || !isConfigured()) return;
     clearTimeout(syncDebounceTimer);
     syncDebounceTimer = setTimeout(async () => {
-      if (onStatus) onStatus('syncing');
-      const res = await pushToCloud(getStateFn());
-      if (onStatus) onStatus(res.ok ? 'synced' : res.conflict ? 'conflict' : 'error', res);
+      syncDebounceTimer = null;
+      autoPushInFlight = true;
+      try {
+        if (onStatus) onStatus('syncing');
+        const res = await pushToCloud(getStateFn());
+        if (onStatus) onStatus(res.ok ? 'synced' : res.conflict ? 'conflict' : 'error', res);
+      } finally {
+        autoPushInFlight = false;
+      }
     }, 2000);
   }
 
@@ -763,6 +774,8 @@
     markBackedUp,
     snoozeBackupReminder,
     shouldShowBackupReminder,
+    fetchRemoteMetadata,
+    hasPendingPush,
     pushToCloud,
     pullFromCloud,
     scheduleAutoPush,
