@@ -1607,7 +1607,7 @@ async function refreshConverterLiveRates(force = true) {
         `<button type="button" class="rate-chip" data-quick-to="${code}"><strong>${code}</strong><span>${Currency.formatRate(getConverterRate(base, code))}</span></button>`
     )
     .join('');
-}
+    
   }
 
   function renderSmartInsights(m) {
@@ -4598,13 +4598,8 @@ async function refreshConverterLiveRates(force = true) {
     Sync.initPwa((canInstall) => {
       document.getElementById('btnInstallPwa').classList.toggle('hidden', !canInstall);
     });
-     await refreshConverterLiveRates(false);
-  }
-     
-    // Background live exchange rates
-    const res = await Currency.fetchLiveRates(false);
-    if (res.ok) renderAll();
-    else renderRateStatus();
+
+    await refreshConverterLiveRates(false);
   }
 
   document.addEventListener('DOMContentLoaded', init);
