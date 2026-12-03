@@ -20,7 +20,7 @@
   <!-- PWA Manifest & Icons -->
   <link rel="manifest" href="manifest.json" />
   <meta name="theme-color" content="#111111" />
-  <link rel="apple-touch-icon" href="icon-512.svg" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <link
     rel="icon"
     type="image/svg+xml"
@@ -89,7 +89,7 @@
         <!-- Currency Switcher -->
         <div class="control-select-wrap">
           <label for="currencySelect" class="sr-only" data-i18n="header.currencyLabel">Currency</label>
-          <select id="currencySelect" class="control-select mono-num" aria-label="Currency"></select>
+          <select id="currencySelect" class="control-select mono-num no-privacy-blur" aria-label="Currency"></select>
         </div>
 
         <!-- Privacy Mode Toggle (Blur Amounts) -->
@@ -215,7 +215,7 @@
         </svg>
         <span class="nav-full-label" data-i18n="nav.transactions">Transactions</span>
         <span class="nav-short-label" data-i18n="nav.shortTransactions">History</span>
-        <span class="nav-badge mono-num" id="navBadgeTx">0</span>
+        <span class="nav-badge mono-num no-privacy-blur" id="navBadgeTx">0</span>
       </button>
 
       <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="bills">
@@ -225,7 +225,7 @@
         </svg>
         <span class="nav-full-label" data-i18n="nav.bills">Bills &amp; Calendar</span>
         <span class="nav-short-label" data-i18n="nav.shortBills">Bills</span>
-        <span class="nav-badge mono-num hidden" id="navBadgeBills">0</span>
+        <span class="nav-badge mono-num no-privacy-blur hidden" id="navBadgeBills">0</span>
       </button>
 
       <button type="button" class="nav-tab" role="tab" aria-selected="false" data-tab="goals">
@@ -247,7 +247,7 @@
         </svg>
         <span class="nav-full-label" data-i18n="nav.couple">Couple Hub</span>
         <span class="nav-short-label" data-i18n="nav.shortCouple">Couple</span>
-        <span class="nav-badge badge-alert mono-num hidden" id="navBadgeApprovals">0</span>
+        <span class="nav-badge badge-alert mono-num no-privacy-blur hidden" id="navBadgeApprovals">0</span>
       </button>
     </div>
   </nav>
@@ -280,7 +280,7 @@
         <div class="alert-body">
           <div class="alert-title-row">
             <h2 class="alert-title" id="alertTitle">Healthy Cashflow</h2>
-            <span class="alert-badge mono-num" id="alertUsageBadge">0%</span>
+            <span class="alert-badge mono-num no-privacy-blur" id="alertUsageBadge">0%</span>
           </div>
           <p class="alert-desc" id="alertDesc"></p>
           <p class="alert-extra hidden" id="alertExtra"></p>
@@ -495,7 +495,7 @@
           </div>
 
           <div class="ribbon-meta">
-            <span class="mono-num" id="totalPctIndicator">Total Allocation: 100%</span>
+            <span class="mono-num no-privacy-blur" id="totalPctIndicator">Total Allocation: 100%</span>
             <span class="muted-hint" data-i18n="formula.mustEqual100">Percentages auto-balance to 100%</span>
           </div>
 
@@ -513,9 +513,9 @@
                 <span class="pillar-status-badge" id="pillarBadgePrimary">On Track</span>
               </div>
               <div class="pillar-slider-row">
-                <input type="range" id="sliderPrimary" class="mono-slider" min="10" max="80" step="1" value="50" aria-label="Primary percentage" />
+                <input type="range" id="sliderPrimary" class="mono-slider" min="0" max="100" step="1" value="50" aria-label="Primary percentage" />
                 <div class="pct-input-box">
-                  <input type="number" id="inputPctPrimary" class="pct-input mono-num" min="0" max="100" step="1" value="50" aria-label="Primary percentage number" />
+                  <input type="number" id="inputPctPrimary" class="pct-input mono-num no-privacy-blur" min="0" max="100" step="1" value="50" aria-label="Primary percentage number" />
                   <span class="pct-symbol">%</span>
                 </div>
               </div>
@@ -551,9 +551,9 @@
                 <span class="pillar-status-badge" id="pillarBadgeSecondary">On Track</span>
               </div>
               <div class="pillar-slider-row">
-                <input type="range" id="sliderSecondary" class="mono-slider" min="5" max="70" step="1" value="30" aria-label="Secondary percentage" />
+                <input type="range" id="sliderSecondary" class="mono-slider" min="0" max="100" step="1" value="30" aria-label="Secondary percentage" />
                 <div class="pct-input-box">
-                  <input type="number" id="inputPctSecondary" class="pct-input mono-num" min="0" max="100" step="1" value="30" aria-label="Secondary percentage number" />
+                  <input type="number" id="inputPctSecondary" class="pct-input mono-num no-privacy-blur" min="0" max="100" step="1" value="30" aria-label="Secondary percentage number" />
                   <span class="pct-symbol">%</span>
                 </div>
               </div>
@@ -589,9 +589,9 @@
                 <span class="pillar-status-badge" id="pillarBadgeTertiary">On Track</span>
               </div>
               <div class="pillar-slider-row">
-                <input type="range" id="sliderTertiary" class="mono-slider" min="5" max="70" step="1" value="20" aria-label="Tertiary percentage" />
+                <input type="range" id="sliderTertiary" class="mono-slider" min="0" max="100" step="1" value="20" aria-label="Tertiary percentage" />
                 <div class="pct-input-box">
-                  <input type="number" id="inputPctTertiary" class="pct-input mono-num" min="0" max="100" step="1" value="20" aria-label="Tertiary percentage number" />
+                  <input type="number" id="inputPctTertiary" class="pct-input mono-num no-privacy-blur" min="0" max="100" step="1" value="20" aria-label="Tertiary percentage number" />
                   <span class="pct-symbol">%</span>
                 </div>
               </div>
@@ -915,7 +915,7 @@
                 <path d="m15 18-6-6 6-6" />
               </svg>
             </button>
-            <strong class="cal-month-title mono-num" id="calMonthTitle">December 2026</strong>
+            <strong class="cal-month-title mono-num no-privacy-blur" id="calMonthTitle">December 2026</strong>
             <button type="button" id="btnCalNext" class="icon-btn" aria-label="Next month">
               <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <path d="m9 18 6-6-6-6" />
@@ -1290,11 +1290,11 @@
         <div class="form-row-2">
           <div class="form-group">
             <label for="txDateTimeInput" class="field-label" data-i18n="transactions.dateTimeLabel">Date &amp; Time</label>
-            <input type="datetime-local" id="txDateTimeInput" class="text-input mono-num" required />
+            <input type="datetime-local" id="txDateTimeInput" class="text-input mono-num no-privacy-blur" required />
           </div>
           <div class="form-group">
             <label for="txCurrencyInput" class="field-label" data-i18n="transactions.currencyLabel">Transaction Currency (FX Locked)</label>
-            <select id="txCurrencyInput" class="text-input mono-num"></select>
+            <select id="txCurrencyInput" class="text-input mono-num no-privacy-blur"></select>
           </div>
         </div>
         <div class="form-group">
@@ -1378,7 +1378,7 @@
           </div>
           <div class="form-group">
             <label for="billDueDayInput" class="field-label" data-i18n="recurring.dueDayLabel">Due Day of Month (1–28)</label>
-            <input type="number" id="billDueDayInput" class="text-input mono-num" min="1" max="28" value="5" required />
+            <input type="number" id="billDueDayInput" class="text-input mono-num no-privacy-blur" min="1" max="28" value="5" required />
           </div>
         </div>
         <div class="form-row-2">
@@ -1398,7 +1398,7 @@
         </div>
         <label class="checkbox-row">
           <input type="checkbox" id="billSyncBudgetInput" checked />
-          <span data-i18n="common.syncToggleLabel">Auto-sync to Monthly Budget (Primary)</span>
+          <span data-i18n="common.syncBillToggleLabel">Auto-sync to Monthly Budget</span>
         </label>
         <div class="modal-actions">
           <button type="button" class="btn-ghost" data-close-modal="addBillModal" data-i18n="modal.cancel">Cancel</button>
@@ -1436,7 +1436,7 @@
         <div class="form-row-2">
           <div class="form-group">
             <label for="goalTargetInput" class="field-label" id="lblGoalTarget">Target Amount (USD)</label>
-            <input type="number" id="goalTargetInput" class="text-input mono-num" min="1" step="any" required />
+            <input type="number" id="goalTargetInput" class="text-input mono-num" min="0.01" step="any" required />
           </div>
           <div class="form-group">
             <label for="goalSavedInput" class="field-label" id="lblGoalSaved">Already Saved (USD)</label>
@@ -1450,7 +1450,7 @@
           </div>
           <div class="form-group">
             <label for="goalDeadlineInput" class="field-label" data-i18n="goals.deadlineInputLabel">Target Deadline</label>
-            <input type="date" id="goalDeadlineInput" class="text-input mono-num" required />
+            <input type="date" id="goalDeadlineInput" class="text-input mono-num no-privacy-blur" required />
           </div>
         </div>
         <div class="modal-actions">
@@ -1483,7 +1483,7 @@
         <div class="form-row-2">
           <div class="form-group">
             <label for="debtOriginalInput" class="field-label" id="lblDebtOriginal">Original Loan Amount (USD)</label>
-            <input type="number" id="debtOriginalInput" class="text-input mono-num" min="1" step="any" required />
+            <input type="number" id="debtOriginalInput" class="text-input mono-num" min="0.01" step="any" required />
           </div>
           <div class="form-group">
             <label for="debtBalanceInput" class="field-label" id="lblDebtBalance">Current Outstanding Balance (USD)</label>
@@ -1493,16 +1493,16 @@
         <div class="form-row-2">
           <div class="form-group">
             <label for="debtInstallmentInput" class="field-label" id="lblDebtInstallment">Monthly Installment (USD)</label>
-            <input type="number" id="debtInstallmentInput" class="text-input mono-num" min="1" step="any" required />
+            <input type="number" id="debtInstallmentInput" class="text-input mono-num" min="0.01" step="any" required />
           </div>
           <div class="form-group">
             <label for="debtAprInput" class="field-label" data-i18n="debt.aprInputLabel">Annual Interest Rate (APR %)</label>
-            <input type="number" id="debtAprInput" class="text-input mono-num" min="0" max="100" step="0.1" value="6.5" required />
+            <input type="number" id="debtAprInput" class="text-input mono-num no-privacy-blur" min="0" max="100" step="0.1" value="6.5" required />
           </div>
         </div>
         <div class="form-group">
           <label for="debtDueDayInput" class="field-label" data-i18n="debt.dueDayLabel">Monthly Due Day (1–28)</label>
-          <input type="number" id="debtDueDayInput" class="text-input mono-num" min="1" max="28" value="15" required />
+          <input type="number" id="debtDueDayInput" class="text-input mono-num no-privacy-blur" min="1" max="28" value="15" required />
         </div>
         <label class="checkbox-row">
           <input type="checkbox" id="debtSyncBudgetInput" checked />
@@ -1538,7 +1538,7 @@
         <div class="form-row-2">
           <div class="form-group">
             <label for="approvalAmountInput" class="field-label" id="lblApprovalAmount">Estimated Cost (USD)</label>
-            <input type="number" id="approvalAmountInput" class="text-input mono-num" min="1" step="any" required />
+            <input type="number" id="approvalAmountInput" class="text-input mono-num" min="0.01" step="any" required />
           </div>
           <div class="form-group">
             <label for="approvalTierInput" class="field-label" data-i18n="couple.tierLabel">Budget Tier</label>
@@ -1621,7 +1621,7 @@
             <div class="form-group">
               <label for="syncRoomInput" class="field-label" data-i18n="syncModal.roomCodeLabel">Shared Couple Room Code</label>
               <div class="inline-add-form">
-                <input type="text" id="syncRoomInput" class="text-input mono-num" placeholder="BERUANG-7429AB" maxlength="32" />
+                <input type="text" id="syncRoomInput" class="text-input mono-num no-privacy-blur" placeholder="BERUANG-7429AB" maxlength="32" />
                 <button type="button" id="btnGenerateRoom" class="btn-ghost btn-sm" data-i18n="syncModal.generateRoomBtn">Generate</button>
               </div>
             </div>
@@ -1629,17 +1629,17 @@
 
           <div class="form-group">
             <label for="syncEndpointInput" class="field-label" data-i18n="syncModal.endpointLabel">Project / Database URL</label>
-            <input type="url" id="syncEndpointInput" class="text-input mono-num" placeholder="https://your-project.supabase.co" />
+            <input type="url" id="syncEndpointInput" class="text-input mono-num no-privacy-blur" placeholder="https://your-project.supabase.co" />
           </div>
 
           <div class="form-group">
             <label for="syncApiKeyInput" class="field-label" data-i18n="syncModal.apiKeyLabel">Anon Key / Auth Secret</label>
-            <input type="password" id="syncApiKeyInput" class="text-input mono-num" autocomplete="off" />
+            <input type="password" id="syncApiKeyInput" class="text-input mono-num no-privacy-blur" autocomplete="off" />
           </div>
 
           <div class="form-group">
             <label for="syncPassphraseInput" class="field-label" data-i18n="syncModal.passphraseLabel">End-to-End Encryption Passphrase (Optional · AES-GCM)</label>
-            <input type="password" id="syncPassphraseInput" class="text-input mono-num" autocomplete="new-password" placeholder="Leave empty for plain JSON, or enter shared secret phrase" />
+            <input type="password" id="syncPassphraseInput" class="text-input mono-num no-privacy-blur" autocomplete="new-password" placeholder="Leave empty for plain JSON, or enter shared secret phrase" />
             <p class="form-helper" data-i18n="syncModal.passphraseHint">Encrypted locally with AES-256-GCM + PBKDF2 before leaving your device. Share the same phrase with your partner.</p>
           </div>
 
@@ -1656,7 +1656,7 @@
 
           <details class="sql-guide">
             <summary data-i18n="syncModal.sqlGuideTitle">Supabase 1-Step Table SQL</summary>
-            <pre class="sql-code mono-num">create table if not exists beruang_rooms (
+            <pre class="sql-code mono-num no-privacy-blur">create table if not exists beruang_rooms (
   room_code text primary key,
   updated_at timestamptz default now(),
   payload jsonb not null
@@ -1727,7 +1727,7 @@
         <div class="conv-pair">
           <div class="conv-field">
             <label for="convFrom" class="field-label" data-i18n="converter.from">From</label>
-            <select id="convFrom" class="text-input mono-num"></select>
+            <select id="convFrom" class="text-input mono-num no-privacy-blur"></select>
           </div>
           <button type="button" id="btnSwapConv" class="swap-btn" aria-label="Swap currencies" title="Swap currencies">
             <svg class="icon-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -1736,13 +1736,13 @@
           </button>
           <div class="conv-field">
             <label for="convTo" class="field-label" data-i18n="converter.to">To</label>
-            <select id="convTo" class="text-input mono-num"></select>
+            <select id="convTo" class="text-input mono-num no-privacy-blur"></select>
           </div>
         </div>
       </div>
       <div class="conv-result-box">
         <div class="conv-result-val mono-num" id="convResultValue">—</div>
-        <div class="conv-rate-line mono-num" id="convRateLine">1 USD = —</div>
+        <div class="conv-rate-line mono-num no-privacy-blur" id="convRateLine">1 USD = —</div>
       </div>
       <div class="quick-rates-wrap">
         <span class="quick-rates-title" id="quickRatesTitle">Quick Rates vs USD</span>
@@ -1828,7 +1828,7 @@
 
           <div class="form-group">
             <label for="onbCurrencySelect" class="field-label" data-i18n="onboarding.currencyLabel">Primary Currency</label>
-            <select id="onbCurrencySelect" class="text-input mono-num"></select>
+            <select id="onbCurrencySelect" class="text-input mono-num no-privacy-blur"></select>
           </div>
 
           <button type="button" id="btnOnbOpenSync" class="onb-link-btn" data-i18n="onboarding.haveBackupLink">
@@ -1848,7 +1848,7 @@
               <div class="form-row-2">
                 <div class="form-group">
                   <label for="onbP1Payday" class="field-label" data-i18n="onboarding.paydayField">Payday (1–28)</label>
-                  <input type="number" id="onbP1Payday" class="text-input mono-num" min="1" max="28" value="25" />
+                  <input type="number" id="onbP1Payday" class="text-input mono-num no-privacy-blur" min="1" max="28" value="25" />
                 </div>
                 <div class="form-group">
                   <label for="onbP1Income" class="field-label" id="lblOnbP1Income">Monthly Income (USD)</label>
@@ -1866,7 +1866,7 @@
               <div class="form-row-2">
                 <div class="form-group">
                   <label for="onbP2Payday" class="field-label" data-i18n="onboarding.paydayField">Payday (1–28)</label>
-                  <input type="number" id="onbP2Payday" class="text-input mono-num" min="1" max="28" value="28" />
+                  <input type="number" id="onbP2Payday" class="text-input mono-num no-privacy-blur" min="1" max="28" value="28" />
                 </div>
                 <div class="form-group">
                   <label for="onbP2Income" class="field-label" id="lblOnbP2Income">Monthly Income (USD)</label>
@@ -2029,10 +2029,10 @@
           placeholder="Type a command or jump to a section..."
           aria-label="Quick command search"
         />
-        <kbd class="cmd-kbd mono-num">ESC</kbd>
+        <kbd class="cmd-kbd mono-num no-privacy-blur">ESC</kbd>
       </div>
       <div id="cmdList" class="cmd-list" role="listbox"></div>
-      <div class="cmd-footer mono-num" data-i18n="cmd.hint">↑↓ Navigate · Enter Run · Esc Close</div>
+      <div class="cmd-footer mono-num no-privacy-blur" data-i18n="cmd.hint">↑↓ Navigate · Enter Run · Esc Close</div>
     </div>
   </div>
 

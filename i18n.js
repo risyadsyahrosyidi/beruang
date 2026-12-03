@@ -2339,10 +2339,128 @@
     },
   };
 
+  const V404_FIX_EXTENSIONS = {
+    en: {
+      common: {
+        syncBillToggleLabel: 'Auto-sync to Monthly Budget',
+      },
+      converter: {
+        sourceLive: 'Live',
+        sourceCached: 'Cached',
+        sourceStatic: 'Static',
+      },
+      expenses: {
+        sharedCategoryHint: 'Category total',
+      },
+      goals: {
+        perMonthSuffix: '/mo',
+      },
+      debt: {
+        yearsOnly: '{y}y',
+        overFiftyYears: '50+ y',
+        neverPaidOff: 'Payment ≤ interest',
+      },
+      recurring: {
+        statusNotDueMonth: 'Not due this month',
+      },
+      fairSplit: {
+        settlementTitle: 'Fair Split Settlement ({from} → {to})',
+      },
+      conflictModal: {
+        justNow: 'just now',
+      },
+      onboarding: {
+        cancel: 'Cancel',
+        confirmOverwrite: 'This will replace your current workspace with the new setup. Continue?',
+      },
+      toasts: {
+        billUnpaid: 'Marked "{name}" as unpaid.',
+        syncAutoPushError: 'Auto-sync failed: {error}',
+      },
+    },
+    id: {
+      common: {
+        syncBillToggleLabel: 'Sinkron otomatis ke Rencana Anggaran',
+      },
+      converter: {
+        sourceLive: 'Langsung',
+        sourceCached: 'Tersimpan',
+        sourceStatic: 'Statis',
+      },
+      expenses: {
+        sharedCategoryHint: 'Total kategori',
+      },
+      goals: {
+        perMonthSuffix: '/bln',
+      },
+      debt: {
+        yearsOnly: '{y} thn',
+        overFiftyYears: '50+ thn',
+        neverPaidOff: 'Cicilan ≤ bunga',
+      },
+      recurring: {
+        statusNotDueMonth: 'Tidak jatuh tempo bulan ini',
+      },
+      fairSplit: {
+        settlementTitle: 'Penyeimbangan Fair Split ({from} → {to})',
+      },
+      conflictModal: {
+        justNow: 'baru saja',
+      },
+      onboarding: {
+        cancel: 'Batal',
+        confirmOverwrite: 'Pengaturan baru ini akan mengganti data ruang kerja Anda saat ini. Lanjutkan?',
+      },
+      toasts: {
+        billUnpaid: '"{name}" ditandai belum dibayar.',
+        syncAutoPushError: 'Sinkron otomatis gagal: {error}',
+      },
+    },
+    cs: {
+      common: {
+        syncBillToggleLabel: 'Automaticky promítnout do měsíčního plánu',
+      },
+      converter: {
+        sourceLive: 'Živý',
+        sourceCached: 'Uložený',
+        sourceStatic: 'Statický',
+      },
+      expenses: {
+        sharedCategoryHint: 'Celkem v kategorii',
+      },
+      goals: {
+        perMonthSuffix: '/měs.',
+      },
+      debt: {
+        yearsOnly: '{y} r.',
+        overFiftyYears: '50+ let',
+        neverPaidOff: 'Splátka ≤ úrok',
+      },
+      recurring: {
+        statusNotDueMonth: 'Tento měsíc nesplatné',
+      },
+      fairSplit: {
+        settlementTitle: 'Vyrovnání Fair Split ({from} → {to})',
+      },
+      conflictModal: {
+        justNow: 'právě teď',
+      },
+      onboarding: {
+        cancel: 'Zrušit',
+        confirmOverwrite: 'Toto nastavení nahradí vaše současná data novým profilem. Pokračovat?',
+      },
+      toasts: {
+        billUnpaid: 'Platba „{name}“ označena jako neuhrazená.',
+        syncAutoPushError: 'Automatická synchronizace selhala: {error}',
+      },
+    },
+  };
+
   ['en', 'id', 'cs'].forEach((lang) => {
     deepMerge(I18N[lang], V3_EXTENSIONS[lang]);
     deepMerge(I18N[lang], V31_UX_EXTENSIONS[lang]);
     deepMerge(I18N[lang], V40_PRO_EXTENSIONS[lang]);
+    deepMerge(I18N[lang], V404_FIX_EXTENSIONS[lang]);
   });
 
   function getByPath(obj, path) {

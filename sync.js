@@ -28,6 +28,13 @@
   let deferredInstallPrompt = null;
   let syncDebounceTimer = null;
   let autoPushInFlight = false;
+  let autoPushQueued = false;
+  let queuedPushArgs = null;
+
+  function getLocalDateStamp(date = new Date()) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
 
   function loadConfig() {
     try {
@@ -57,9 +64,23 @@
     return syncConfig;
   }
 
+  function markSyncedAt(isoStamp) {
+    if (!isoStamp) return syncConfig;
+    return saveConfig({ lastSyncedAt: isoStamp });
+  }
+
   function getPassphrase() {
     try {
-      return localStorage.getItem(PASSPHRASE_SESSION_KEY) || '';
+      const fromSession = sessionStorage.getItem(PASSPHRASE_SESSION_KEY);
+      if (fromSession) return fromSession;
+      // Seamless one-time migration from legacy localStorage to sessionStorage
+      const legacy = localStorage.getItem(PASSPHRASE_SESSION_KEY);
+      if (legacy) {
+        sessionStorage.setItem(PASSPHRASE_SESSION_KEY, legacy);
+        localStorage.removeItem(PASSPHRASE_SESSION_KEY);
+        return legacy;
+      }
+      return '';
     } catch (e) {
       return '';
     }
@@ -68,8 +89,9 @@
   function setPassphrase(pass) {
     try {
       const clean = String(pass || '');
-      if (clean) localStorage.setItem(PASSPHRASE_SESSION_KEY, clean);
-      else localStorage.removeItem(PASSPHRASE_SESSION_KEY);
+      if (clean) sessionStorage.setItem(PASSPHRASE_SESSION_KEY, clean);
+      else sessionStorage.removeItem(PASSPHRASE_SESSION_KEY);
+      localStorage.removeItem(PASSPHRASE_SESSION_KEY);
     } catch (e) {
       // ignore
     }
@@ -235,12 +257,21 @@
     if (!window.crypto || !crypto.subtle) {
       throw new Error('Web Crypto API requires HTTPS or localhost.');
     }
-    const salt = base64ToBytes(envelope.salt);
-    const iv = base64ToBytes(envelope.iv);
-    const ct = base64ToBytes(envelope.ct);
-    const iter = Number(envelope.iter) || 120000;
-    const key = await deriveAesKey(passphrase, salt, iter);
+    if (
+      !envelope ||
+      typeof envelope.salt !== 'string' ||
+      typeof envelope.iv !== 'string' ||
+      typeof envelope.ct !== 'string'
+    ) {
+      throw new Error('INVALID_PASSPHRASE');
+    }
+    const rawIter = Math.round(Number(envelope.iter) || 120000);
+    const iter = Math.min(600000, Math.max(10000, Number.isFinite(rawIter) ? rawIter : 120000));
     try {
+      const salt = base64ToBytes(envelope.salt);
+      const iv = base64ToBytes(envelope.iv);
+      const ct = base64ToBytes(envelope.ct);
+      const key = await deriveAesKey(passphrase, salt, iter);
       const plainBuf = await crypto.subtle.decrypt({ name: 'AES-GCM', iv }, key, ct);
       return JSON.parse(new TextDecoder().decode(plainBuf));
     } catch (e) {
@@ -301,8 +332,8 @@
     if (val === null || val === undefined) return val;
     if (typeof val === 'number') return Number.isFinite(val) ? val : 0;
     if (typeof val === 'boolean') return val;
-    if (typeof val === 'string') return val.slice(0, 2000);
-    if (Array.isArray(val)) return val.slice(0, 2500).map((item) => sanitizeDeep(item, depth + 1));
+    if (typeof val === 'string') return val.slice(0, 4000);
+    if (Array.isArray(val)) return val.slice(0, 20000).map((item) => sanitizeDeep(item, depth + 1));
     if (typeof val === 'object') {
       const clean = {};
       Object.keys(val).forEach((k) => {
@@ -371,13 +402,13 @@
     const blob = new Blob([json], { type: 'application/json;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const dateStamp = new Date().toISOString().slice(0, 10);
+    const dateStamp = getLocalDateStamp();
     a.href = url;
     a.download = `BERUANG-Backup-${dateStamp}.json`;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
     markBackedUp();
   }
 
@@ -422,7 +453,7 @@
       const authQuery = syncConfig.apiKey ? `?auth=${encodeURIComponent(syncConfig.apiKey.trim())}` : '';
       const url = `${base}/beruang_rooms/${room}/updated_at.json${authQuery}`;
       const res = await fetch(url);
-      if (!res.ok) return null;
+      if (!res.ok) throw new Error(`Firebase HTTP ${res.status}`);
       const val = await res.json();
       return typeof val === 'string' ? val : null;
     } else {
@@ -433,7 +464,7 @@
           Authorization: `Bearer ${syncConfig.apiKey.trim()}`,
         },
       });
-      if (!res.ok) return null;
+      if (!res.ok) throw new Error(`Supabase HTTP ${res.status}`);
       const rows = await res.json();
       return Array.isArray(rows) && rows[0]?.updated_at ? rows[0].updated_at : null;
     }
@@ -555,7 +586,9 @@
 
       const cleanState = sanitizeDeep(rawPayload);
       const syncStamp = remoteRecord.updated_at || new Date().toISOString();
-      saveConfig({ lastSyncedAt: syncStamp });
+      if (opts.commitSyncStamp !== false) {
+        saveConfig({ lastSyncedAt: syncStamp });
+      }
       return { ok: true, state: cleanState, updatedAt: syncStamp, encrypted: wasEncrypted };
     } catch (err) {
       return { ok: false, error: err.message || 'Network error' };
@@ -563,22 +596,42 @@
   }
 
   function hasPendingPush() {
-    return syncDebounceTimer !== null || autoPushInFlight;
+    return syncDebounceTimer !== null || autoPushInFlight || autoPushQueued;
   }
 
-  function scheduleAutoPush(getStateFn, onStatus) {
-    if (!syncConfig.autoSync || !isConfigured()) return;
-    clearTimeout(syncDebounceTimer);
-    syncDebounceTimer = setTimeout(async () => {
-      syncDebounceTimer = null;
-      autoPushInFlight = true;
+  function runQueuedAutoPush(getStateFn, onStatus) {
+    autoPushInFlight = true;
+    (async () => {
       try {
         if (onStatus) onStatus('syncing');
         const res = await pushToCloud(getStateFn());
         if (onStatus) onStatus(res.ok ? 'synced' : res.conflict ? 'conflict' : 'error', res);
       } finally {
         autoPushInFlight = false;
+        if (autoPushQueued && queuedPushArgs) {
+          const next = queuedPushArgs;
+          autoPushQueued = false;
+          queuedPushArgs = null;
+          if (syncConfig.autoSync && isConfigured()) {
+            scheduleAutoPush(next.getStateFn, next.onStatus);
+          }
+        }
       }
+    })();
+  }
+
+  function scheduleAutoPush(getStateFn, onStatus) {
+    if (!syncConfig.autoSync || !isConfigured()) return;
+    if (autoPushInFlight) {
+      autoPushQueued = true;
+      queuedPushArgs = { getStateFn, onStatus };
+      return;
+    }
+    clearTimeout(syncDebounceTimer);
+    syncDebounceTimer = setTimeout(() => {
+      syncDebounceTimer = null;
+      if (!syncConfig.autoSync || !isConfigured()) return;
+      runQueuedAutoPush(getStateFn, onStatus);
     }, 2000);
   }
 
@@ -587,14 +640,17 @@
      ------------------------------------------------------------------------ */
   function escapeIcsText(str) {
     return String(str ?? '')
+      .replace(/\r\n/g, '\n')
+      .replace(/\r/g, '\n')
       .replace(/\\/g, '\\\\')
       .replace(/;/g, '\\;')
       .replace(/,/g, '\\,')
       .replace(/\n/g, '\\n');
   }
 
-  function downloadIcsCalendar(state, helpers) {
-    const [yr, mo] = String(state.month || '2026-12').split('-').map(Number);
+  function downloadIcsCalendar(state, helpers, targetYm) {
+    const exportYm = /^\d{4}-\d{2}$/.test(String(targetYm || '')) ? targetYm : state.month || '2026-12';
+    const [yr, mo] = String(exportYm).split('-').map(Number);
     const year = yr || new Date().getFullYear();
     const monthIdx = (mo || 1) - 1;
     const pad = (n) => String(n).padStart(2, '0');
@@ -604,10 +660,11 @@
     const makeEvent = (uid, day, summary, description, freq = 'MONTHLY') => {
       const clamped = Math.max(1, Math.min(maxDay, Number(day) || 1));
       const dtStart = `${year}${pad(monthIdx + 1)}${pad(clamped)}`;
+      const safeUid = String(uid || 'evt').replace(/[^a-zA-Z0-9._-]/g, '_');
       const rrule = freq === 'WEEKLY' ? 'FREQ=WEEKLY' : freq === 'YEARLY' ? 'FREQ=YEARLY' : freq === 'QUARTERLY' ? 'FREQ=MONTHLY;INTERVAL=3' : 'FREQ=MONTHLY';
       return [
         'BEGIN:VEVENT',
-        `UID:${uid}@beruang.app`,
+        `UID:${safeUid}@beruang.app`,
         `DTSTAMP:${dtStamp}`,
         `DTSTART;VALUE=DATE:${dtStart}`,
         `RRULE:${rrule}`,
@@ -623,7 +680,7 @@
     };
 
     const vevents = [];
-    const snap = window.BERUANG.Analytics.getMonthBudget(state, state.month);
+    const snap = window.BERUANG.Analytics.getMonthBudget(state, exportYm);
 
     if ((snap.incomeUsd?.partner1 || 0) > 0) {
       vevents.push(
@@ -647,11 +704,12 @@
     }
 
     (state.recurringBills || []).forEach((bill) => {
+      const billName = helpers.getBillName ? helpers.getBillName(bill) : bill.name;
       vevents.push(
         makeEvent(
           `bill-${bill.id}`,
           bill.dueDay || 1,
-          `[BERUANG] ${helpers.tr('calendar.billEvent', { name: bill.name })}`,
+          `[BERUANG] ${helpers.tr('calendar.billEvent', { name: billName })}`,
           `${helpers.fmt(bill.amountUsd)} · ${helpers.getPartnerLabel(bill.payer)}`,
           String(bill.freq || 'monthly').toUpperCase()
         )
@@ -672,11 +730,12 @@
 
     (state.savingsGoals || []).forEach((goal, idx) => {
       if ((Number(goal.monthlyContributionUsd) || 0) <= 0) return;
+      const goalName = helpers.getGoalName ? helpers.getGoalName(goal) : goal.name;
       vevents.push(
         makeEvent(
           `goal-${goal.id}`,
           goal.contributionDay || Math.min(28, 3 + idx * 2),
-          `[BERUANG] ${helpers.tr('calendar.savingsEvent', { name: goal.name })}`,
+          `[BERUANG] ${helpers.tr('calendar.savingsEvent', { name: goalName })}`,
           helpers.fmt(goal.monthlyContributionUsd)
         )
       );
@@ -696,11 +755,11 @@
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `BERUANG-Calendar-${state.month}.ics`;
+    a.download = `BERUANG-Calendar-${exportYm}.ics`;
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
   }
 
   /* ------------------------------------------------------------------------
@@ -760,6 +819,8 @@
   window.BERUANG.Sync = {
     getConfig: () => ({ ...syncConfig }),
     saveConfig,
+    markSyncedAt,
+    getLocalDateStamp,
     isConfigured,
     getPassphrase,
     setPassphrase,

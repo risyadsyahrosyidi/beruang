@@ -3,7 +3,7 @@
    Offline-capable asset caching (Network-First for app shell, Cache Fallback)
    ========================================================================== */
 
-const CACHE_NAME = 'beruang-pwa-v4.0.3-pro';
+const CACHE_NAME = 'beruang-pwa-v4.0.4-pro';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -14,6 +14,8 @@ const CORE_ASSETS = [
   './sync.js',
   './app.js',
   './manifest.json',
+  './icon-192.png',
+  './icon-512.png',
   './icon-512.svg',
 ];
 
@@ -49,6 +51,12 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((cached) => cached || caches.match('./index.html')))
+      .catch(() =>
+        caches.match(req).then((cached) => {
+          if (cached) return cached;
+          if (req.mode === 'navigate') return caches.match('./index.html');
+          return new Response('', { status: 503, statusText: 'Offline' });
+        })
+      )
   );
 });

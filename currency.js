@@ -111,7 +111,12 @@
     initFromCache() {
       try {
         const raw = localStorage.getItem(CACHE_KEY);
-        if (!raw) return false;
+        if (!raw) {
+          this.liveRates = { ...FIXED_REFERENCE_RATES };
+          this.liveUpdatedAt = null;
+          this.liveSource = 'fallback';
+          return false;
+        }
         const parsed = JSON.parse(raw);
         if (parsed && parsed.rates && safeNum(parsed.rates.USD, 0) === 1) {
           const clean = { ...FIXED_REFERENCE_RATES };
@@ -122,12 +127,16 @@
           this.liveRates = clean;
           this.liveUpdatedAt = parsed.updatedAt || null;
           const age = Date.now() - safeNum(parsed.timestamp, 0);
-          this.liveSource = age < CACHE_TTL_MS ? 'cached' : 'fallback';
-          return age < CACHE_TTL_MS;
+          // Always label loaded cache honestly as 'cached' (never pretend stale cache is static fallback)
+          this.liveSource = 'cached';
+          return age >= 0 && age < CACHE_TTL_MS;
         }
       } catch (e) {
         // Ignore storage read errors
       }
+      this.liveRates = { ...FIXED_REFERENCE_RATES };
+      this.liveUpdatedAt = null;
+      this.liveSource = 'fallback';
       return false;
     },
 
@@ -149,11 +158,10 @@
       ];
 
       for (const ep of endpoints) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 6000);
         try {
-          const controller = new AbortController();
-          const timer = setTimeout(() => controller.abort(), 6000);
           const res = await fetch(ep.url, { signal: controller.signal });
-          clearTimeout(timer);
           if (!res.ok) continue;
           const data = await res.json();
           const extracted = ep.extract(data);
@@ -183,6 +191,8 @@
           }
         } catch (err) {
           // Try next endpoint
+        } finally {
+          clearTimeout(timer);
         }
       }
 

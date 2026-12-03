@@ -50,6 +50,66 @@
   }
 
   /* ------------------------------------------------------------------------
+     Cross-Month Recurring Bill Helpers (Multi-Month Paid History & Frequencies)
+     ------------------------------------------------------------------------ */
+  function isBillPaidInMonth(bill, ym) {
+    if (!bill || !ym) return false;
+    if (bill.paidMonths && typeof bill.paidMonths === 'object') {
+      if (Object.prototype.hasOwnProperty.call(bill.paidMonths, ym)) {
+        return Boolean(bill.paidMonths[ym]);
+      }
+    }
+    return bill.lastPaidMonth === ym;
+  }
+
+  function isBillDueInMonth(bill, year, monthIndexZeroBased) {
+    if (!bill) return false;
+    const freq = String(bill.freq || 'monthly').toLowerCase();
+    if (freq === 'monthly' || freq === 'weekly') return true;
+
+    const anchorStr = /^\d{4}-\d{2}$/.test(String(bill.startMonth || ''))
+      ? bill.startMonth
+      : /^\d{4}-\d{2}$/.test(String(bill.lastPaidMonth || ''))
+      ? bill.lastPaidMonth
+      : null;
+
+    let anchorY = year;
+    let anchorM = 0; // default Jan for quarterly/yearly if unanchored
+    if (anchorStr) {
+      const [ay, am] = anchorStr.split('-').map(Number);
+      if (ay && am) {
+        anchorY = ay;
+        anchorM = am - 1;
+      }
+    }
+
+    if (freq === 'quarterly') {
+      const diff = (year * 12 + monthIndexZeroBased) - (anchorY * 12 + anchorM);
+      return ((diff % 3) + 3) % 3 === 0;
+    }
+    if (freq === 'yearly') {
+      return monthIndexZeroBased === anchorM;
+    }
+    return true;
+  }
+
+  function getBillDueDaysInMonth(bill, year, monthIndexZeroBased) {
+    if (!isBillDueInMonth(bill, year, monthIndexZeroBased)) return [];
+    const maxD = daysInMonth(year, monthIndexZeroBased);
+    const baseDay = clampDay(year, monthIndexZeroBased, bill.dueDay || 1);
+    const freq = String(bill.freq || 'monthly').toLowerCase();
+    if (freq === 'weekly') {
+      const startDay = ((baseDay - 1) % 7) + 1;
+      const days = [];
+      for (let d = startDay; d <= maxD; d += 7) {
+        days.push(d);
+      }
+      return days;
+    }
+    return [baseDay];
+  }
+
+  /* ------------------------------------------------------------------------
      Compound Interest Future Value (Monthly Contributions over N Months)
      ------------------------------------------------------------------------ */
   function computeCompoundFutureValue(monthlyContributionUsd, annualReturnPct, months = 60) {
@@ -146,18 +206,24 @@
 
     const actualUsd = { primary: 0, secondary: 0, tertiary: 0 };
     const actualByCategory = {};
+    const actualByTierAndCategory = {};
     const prevByCategory = {};
     const monthTransactions = [];
     let pendingTxApprovals = 0;
+    let pendingTxApprovalsAll = 0;
 
     (state.transactions || []).forEach((tx) => {
+      if (!tx || typeof tx !== 'object') return;
       const amt = clampNum(tx.amountUsd, 0, 1e11);
       const txYm = String(tx.dateTime || '').slice(0, 7);
+      if (tx.approvalStatus === 'pending') pendingTxApprovalsAll += 1;
       if (txYm === activeMonth) {
         monthTransactions.push(tx);
         if (!tx.isSettlement) {
           if (actualUsd[tx.tier] !== undefined) actualUsd[tx.tier] = roundUsd(actualUsd[tx.tier] + amt);
           actualByCategory[tx.category] = roundUsd((actualByCategory[tx.category] || 0) + amt);
+          const tcKey = `${tx.tier}:${tx.category}`;
+          actualByTierAndCategory[tcKey] = roundUsd((actualByTierAndCategory[tcKey] || 0) + amt);
         }
         if (tx.approvalStatus === 'pending') pendingTxApprovals += 1;
       } else if (txYm === prevMonth && !tx.isSettlement) {
@@ -196,13 +262,21 @@
       })
       .sort((a, b) => b.budget + b.actual - (a.budget + a.actual));
 
-    // Compound Interest 5-Year Savings Projection
+    // Compound Interest 5-Year Savings Projection (strictly bounded by Income - Consumption; zero on deficit/no-income)
     const expectedReturnPct = clampNum(state.expectedReturnPct ?? 6, 0, 30);
     const goalMonthlyTotalUsd = roundUsd(
       (state.savingsGoals || []).reduce((sum, g) => sum + clampNum(g.monthlyContributionUsd, 0, 1e10), 0)
     );
-    const monthlySavingsBaseUsd = Math.max(plannedUsd.tertiary, actualUsd.tertiary, goalMonthlyTotalUsd);
-    const monthlyWealthBuildUsd = roundUsd(Math.max(0, monthlySavingsBaseUsd + Math.max(0, remainingUsd)));
+    const plannedConsumptionUsd = roundUsd(plannedUsd.primary + plannedUsd.secondary);
+    const actualConsumptionUsd = roundUsd(actualUsd.primary + actualUsd.secondary);
+    const effectiveConsumptionUsd = Math.max(plannedConsumptionUsd, actualConsumptionUsd);
+    const maxSaveableFromIncomeUsd = roundUsd(Math.max(0, totalIncomeUsd - effectiveConsumptionUsd));
+    const monthlySavingsBaseUsd = Math.max(plannedUsd.tertiary, actualUsd.tertiary);
+    const rawWealthBuildUsd = roundUsd(Math.max(0, monthlySavingsBaseUsd + Math.max(0, remainingUsd)));
+    const monthlyWealthBuildUsd =
+      totalIncomeUsd <= 0
+        ? 0
+        : roundUsd(Math.min(maxSaveableFromIncomeUsd, Math.max(0, rawWealthBuildUsd)));
     const annualSavingsUsd = roundUsd(monthlyWealthBuildUsd * 12);
     const fiveYearSavingsUsd = computeCompoundFutureValue(monthlyWealthBuildUsd, expectedReturnPct, 60);
 
@@ -292,7 +366,9 @@
       totalItems: expenses.length,
       monthTransactions,
       categoryComparison,
+      plannedByCategory,
       actualByCategory,
+      actualByTierAndCategory,
       prevByCategory,
       annualSavingsUsd,
       fiveYearSavingsUsd,
@@ -304,8 +380,9 @@
       healthLevel,
       overPillars,
       harmony,
-      pendingApprovalsTotal: pendingProposals + pendingTxApprovals,
+      pendingApprovalsTotal: pendingProposals + pendingTxApprovalsAll,
       pendingTxApprovals,
+      pendingTxApprovalsAll,
       pendingProposals,
     };
   }
@@ -372,7 +449,10 @@
   function computeFairSplit(state, m, mode = 'proportional') {
     const { clampNum, roundCents, roundUsd, safeDiv } = M();
     const partnerSum = roundUsd(m.inc1 + m.inc2);
-    const p1SharePct = mode === 'equal' || partnerSum <= 0 ? 50 : clampNum(safeDiv(m.inc1, partnerSum, 0.5) * 100, 0, 100);
+    const p1SharePct =
+      mode === 'equal' || partnerSum <= 0
+        ? 50
+        : roundCents(clampNum(safeDiv(m.inc1, partnerSum, 0.5) * 100, 0, 100));
     const p2SharePct = roundCents(100 - p1SharePct);
 
     let jointPaidUsd = 0;
@@ -466,7 +546,7 @@
         id: d.id,
         name: d.name,
         balance: clampNum(d.balanceUsd, 0, 1e11),
-        minPayment: Math.max(1, clampNum(d.monthlyInstallmentUsd, 1, 1e10)),
+        minPayment: Math.max(0.01, clampNum(d.monthlyInstallmentUsd, 0.01, 1e10)),
         apr: clampNum(d.apr, 0, 100),
       }));
 
@@ -496,8 +576,8 @@
       working.forEach((d) => {
         if (d.balance <= 0.01) return;
         const interest = d.balance * (d.apr / 100 / 12);
-        d.balance += interest;
-        totalInterestUsd += interest;
+        d.balance = Math.min(1e12, d.balance + interest);
+        totalInterestUsd = Math.min(1e12, totalInterestUsd + interest);
       });
 
       working.forEach((d) => {
@@ -554,13 +634,17 @@
     }
 
     (state.recurringBills || []).forEach((bill) => {
-      const isPaidThisMonth = bill.lastPaidMonth === ym;
-      pushEvent(bill.dueDay || 1, {
-        type: 'due',
-        title: helpers.tr('calendar.billEvent', { name: helpers.getBillName(bill) }),
-        amountUsd: bill.amountUsd,
-        meta: isPaidThisMonth ? helpers.tr('recurring.statusPaid') : helpers.tr('calendar.legendDue'),
-        paid: isPaidThisMonth,
+      const dueDays = getBillDueDaysInMonth(bill, year, monthIndex);
+      if (dueDays.length === 0) return;
+      const isPaidThisMonth = isBillPaidInMonth(bill, ym);
+      dueDays.forEach((dueDay) => {
+        pushEvent(dueDay, {
+          type: 'due',
+          title: helpers.tr('calendar.billEvent', { name: helpers.getBillName(bill) }),
+          amountUsd: bill.amountUsd,
+          meta: isPaidThisMonth ? helpers.tr('recurring.statusPaid') : helpers.tr('calendar.legendDue'),
+          paid: isPaidThisMonth,
+        });
       });
     });
 
@@ -678,11 +762,11 @@
     m.categoryComparison.forEach((row) => {
       if (row.prev > 15 && row.actual > 0) {
         const diffPct = safeDiv(row.actual - row.prev, row.prev, 0) * 100;
-        if (diffPct >= 8 && (!biggestInc || diffPct > biggestInc.pct)) {
-          biggestInc = { ...row, pct: Math.round(diffPct) };
+        if (diffPct >= 8 && (!biggestInc || diffPct > biggestInc.rawPct)) {
+          biggestInc = { ...row, rawPct: diffPct, pct: Math.round(diffPct) };
         }
-        if (diffPct <= -10 && (!biggestDec || diffPct < biggestDec.pct)) {
-          biggestDec = { ...row, pct: Math.round(Math.abs(diffPct)) };
+        if (diffPct <= -10 && (!biggestDec || Math.abs(diffPct) > biggestDec.rawPct)) {
+          biggestDec = { ...row, rawPct: Math.abs(diffPct), pct: Math.round(Math.abs(diffPct)) };
         }
       }
     });
@@ -731,9 +815,14 @@
       });
     }
 
-    // 5. Savings rate vs Tertiary target
+    // 5. Savings rate vs Tertiary target (reflects actual logged savings when transactions exist, never inflated by deficit)
     if (m.totalIncomeUsd > 0) {
-      const actualSavingsUsd = Math.max(m.actualUsd.tertiary, m.goalMonthlyTotalUsd);
+      const hasRealTx = (m.monthTransactions || []).some((tx) => !tx.isSettlement);
+      const maxSaveable = Math.max(0, m.totalIncomeUsd - Math.max(m.plannedUsd.primary + m.plannedUsd.secondary, m.actualUsd.primary + m.actualUsd.secondary));
+      const actualSavingsUsd =
+        m.worstRemainingUsd < -0.005
+          ? 0
+          : Math.min(maxSaveable, hasRealTx ? m.actualUsd.tertiary : m.plannedUsd.tertiary);
       const savingsRate = safeDiv(actualSavingsUsd, m.totalIncomeUsd, 0) * 100;
       const targetRate = m.ratios.tertiary;
       if (savingsRate + 0.5 < targetRate) {
@@ -758,13 +847,16 @@
       }
     }
 
-    // 6. Upcoming bills due within 7 days (STRICTLY current month only!)
+    // 6. Upcoming bills due within 7 days (STRICTLY current month & respecting bill frequency!)
     if (state.month === currentYm) {
       const todayDay = now.getDate();
       const upcomingBills = (state.recurringBills || []).filter((b) => {
-        if (b.lastPaidMonth === state.month) return false;
-        const diff = (Number(b.dueDay) || 1) - todayDay;
-        return diff >= 0 && diff <= 7;
+        if (isBillPaidInMonth(b, state.month)) return false;
+        const dueDays = getBillDueDaysInMonth(b, yr, (mo || 1) - 1);
+        return dueDays.some((d) => {
+          const diff = d - todayDay;
+          return diff >= 0 && diff <= 7;
+        });
       });
       if (upcomingBills.length > 0) {
         insights.push({
@@ -807,6 +899,9 @@
     daysInMonth,
     clampDay,
     dateKey,
+    isBillPaidInMonth,
+    isBillDueInMonth,
+    getBillDueDaysInMonth,
     computeCompoundFutureValue,
     getMonthBudget,
     getTxDisplayAmount,

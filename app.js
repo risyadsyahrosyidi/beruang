@@ -155,6 +155,32 @@
     return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
   }
 
+  function getLocalDateStamp(date = new Date()) {
+    const pad = (n) => String(n).padStart(2, '0');
+    return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+  }
+
+  function sanitizeId(val, fallback) {
+    const clean = String(val ?? '')
+      .replace(/[^a-zA-Z0-9._-]/g, '')
+      .slice(0, 80);
+    return clean || fallback;
+  }
+
+  function normalizeRatios(rawRatios) {
+    let p = Math.round(clampNum(rawRatios?.primary ?? 50, 0, 100));
+    let s = Math.round(clampNum(rawRatios?.secondary ?? 30, 0, 100));
+    let tVal = Math.round(clampNum(rawRatios?.tertiary ?? 20, 0, 100));
+    const sum = p + s + tVal;
+    if (sum === 100) return { primary: p, secondary: s, tertiary: tVal };
+    if (sum <= 0) return { primary: 50, secondary: 30, tertiary: 20 };
+    p = Math.round((p / sum) * 100);
+    s = Math.round((s / sum) * 100);
+    if (p + s > 100) s = Math.max(0, 100 - p);
+    tVal = Math.max(0, 100 - p - s);
+    return { primary: p, secondary: s, tertiary: tVal };
+  }
+
   function getNowDateTimeLocal() {
     const now = new Date();
     const pad = (n) => String(n).padStart(2, '0');
@@ -462,12 +488,12 @@
       ],
 
       recurringBills: [
-        { id: 'bill_rent', name: 'Rent / Mortgage', category: 'housing', tier: 'primary', amountUsd: 1100, dueDay: 1, freq: 'monthly', payer: 'joint', lastPaidMonth: ym, syncToBudget: true },
-        { id: 'bill_elec', name: 'Electricity & Gas', category: 'electricity', tier: 'primary', amountUsd: 130, dueDay: 5, freq: 'monthly', payer: 'partner1', lastPaidMonth: ym, syncToBudget: true },
-        { id: 'bill_net', name: 'Home Fiber Internet', category: 'internet', tier: 'primary', amountUsd: 55, dueDay: 8, freq: 'monthly', payer: 'partner2', lastPaidMonth: '', syncToBudget: true },
-        { id: 'bill_ins', name: 'Health & Home Insurance', category: 'health', tier: 'primary', amountUsd: 150, dueDay: 12, freq: 'monthly', payer: 'joint', lastPaidMonth: '', syncToBudget: true },
-        { id: 'bill_phone', name: 'Phone Subscriptions (2 Lines)', category: 'internet', tier: 'primary', amountUsd: 30, dueDay: 16, freq: 'monthly', payer: 'partner2', lastPaidMonth: '', syncToBudget: true },
-        { id: 'bill_transit', name: 'Transportation Subscriptions', category: 'transport', tier: 'primary', amountUsd: 95, dueDay: 20, freq: 'monthly', payer: 'joint', lastPaidMonth: '', syncToBudget: true },
+        { id: 'bill_rent', name: 'Rent / Mortgage', category: 'housing', tier: 'primary', amountUsd: 1100, dueDay: 1, freq: 'monthly', payer: 'joint', startMonth: prev5, lastPaidMonth: ym, paidMonths: { [prev5]: true, [prev4]: true, [prev3]: true, [prev2]: true, [prev1]: true, [ym]: true }, paidTxIds: {}, syncToBudget: true },
+        { id: 'bill_elec', name: 'Electricity & Gas', category: 'electricity', tier: 'primary', amountUsd: 130, dueDay: 5, freq: 'monthly', payer: 'partner1', startMonth: prev5, lastPaidMonth: ym, paidMonths: { [prev5]: true, [prev4]: true, [prev3]: true, [prev2]: true, [prev1]: true, [ym]: true }, paidTxIds: {}, syncToBudget: true },
+        { id: 'bill_net', name: 'Home Fiber Internet', category: 'internet', tier: 'primary', amountUsd: 55, dueDay: 8, freq: 'monthly', payer: 'partner2', startMonth: prev5, lastPaidMonth: prev1, paidMonths: { [prev5]: true, [prev4]: true, [prev3]: true, [prev2]: true, [prev1]: true }, paidTxIds: {}, syncToBudget: true },
+        { id: 'bill_ins', name: 'Health & Home Insurance', category: 'health', tier: 'primary', amountUsd: 150, dueDay: 12, freq: 'monthly', payer: 'joint', startMonth: prev5, lastPaidMonth: prev1, paidMonths: { [prev5]: true, [prev4]: true, [prev3]: true, [prev2]: true, [prev1]: true }, paidTxIds: {}, syncToBudget: true },
+        { id: 'bill_phone', name: 'Phone Subscriptions (2 Lines)', category: 'internet', tier: 'primary', amountUsd: 30, dueDay: 16, freq: 'monthly', payer: 'partner2', startMonth: prev5, lastPaidMonth: prev1, paidMonths: { [prev5]: true, [prev4]: true, [prev3]: true, [prev2]: true, [prev1]: true }, paidTxIds: {}, syncToBudget: true },
+        { id: 'bill_transit', name: 'Transportation Subscriptions', category: 'transport', tier: 'primary', amountUsd: 95, dueDay: 20, freq: 'monthly', payer: 'joint', startMonth: prev5, lastPaidMonth: prev1, paidMonths: { [prev5]: true, [prev4]: true, [prev3]: true, [prev2]: true, [prev1]: true }, paidTxIds: {}, syncToBudget: true },
       ],
 
       savingsGoals: [
@@ -555,119 +581,227 @@
     const validTier = (v) => (['primary', 'secondary', 'tertiary'].includes(v) ? v : 'primary');
     const validCat = (v) => (CATEGORY_ICONS[v] ? v : 'other');
     const validPayer = (v) => (['joint', 'partner1', 'partner2'].includes(v) ? v : 'joint');
+    const validFreq = (v) => (['monthly', 'quarterly', 'yearly', 'weekly'].includes(v) ? v : 'monthly');
+    const validApprStatus = (v) => (['pending', 'approved', 'declined'].includes(v) ? v : 'pending');
+    const validTxStatus = (v) => (['pending', 'approved', 'standard'].includes(v) ? v : 'standard');
+    const isLegacyOrPartialExisting =
+      isExistingStorage &&
+      rawInput &&
+      typeof rawInput === 'object' &&
+      Object.keys(rawInput).length > 0;
 
-    // Migrate legacy v1/v2 global incomeUsd/ratios/expenses into monthlyBudgets
+    // Migrate legacy v1/v2 global incomeUsd/ratios/expenses into monthlyBudgets without injecting fake demo history
     if (!rawObj.monthlyBudgets || typeof rawObj.monthlyBudgets !== 'object') {
       const mKey = s.month || getCurrentYearMonth();
-      s.monthlyBudgets = {
-        ...def.monthlyBudgets,
-        [mKey]: {
-          incomeUsd: { ...def.monthlyBudgets[def.month].incomeUsd, ...(rawObj.incomeUsd || {}) },
-          ratios: { ...def.monthlyBudgets[def.month].ratios, ...(rawObj.ratios || {}) },
-          expenses: Array.isArray(rawObj.expenses) ? rawObj.expenses : createBaseExpenses(),
-        },
-      };
+      if (isLegacyOrPartialExisting && (rawObj.incomeUsd || rawObj.ratios || Array.isArray(rawObj.expenses))) {
+        s.monthlyBudgets = {
+          [mKey]: {
+            incomeUsd: { partner1: 0, partner2: 0, extra: 0, ...(rawObj.incomeUsd || {}) },
+            ratios: normalizeRatios(rawObj.ratios),
+            expenses: Array.isArray(rawObj.expenses) ? rawObj.expenses : [],
+          },
+        };
+      } else {
+        s.monthlyBudgets = {
+          ...def.monthlyBudgets,
+          [mKey]: {
+            incomeUsd: { ...def.monthlyBudgets[def.month].incomeUsd, ...(rawObj.incomeUsd || {}) },
+            ratios: { ...def.monthlyBudgets[def.month].ratios, ...(rawObj.ratios || {}) },
+            expenses: Array.isArray(rawObj.expenses) ? rawObj.expenses : createBaseExpenses(),
+          },
+        };
+      }
     }
 
     // Sanitize monthly budget snapshots (preserve 6-decimal USD precision for lossless IDR/CZK/KRW round-trips)
     const cleanBudgets = {};
     Object.keys(s.monthlyBudgets || {}).forEach((ymKey) => {
       if (!/^\d{4}-\d{2}$/.test(ymKey)) return;
-      const b = s.monthlyBudgets[ymKey] || {};
+      const b = s.monthlyBudgets[ymKey] && typeof s.monthlyBudgets[ymKey] === 'object' ? s.monthlyBudgets[ymKey] : {};
       cleanBudgets[ymKey] = {
         incomeUsd: {
           partner1: roundUsd(clampNum(b.incomeUsd?.partner1, 0, 1e11)),
           partner2: roundUsd(clampNum(b.incomeUsd?.partner2, 0, 1e11)),
           extra: roundUsd(clampNum(b.incomeUsd?.extra, 0, 1e11)),
         },
-        ratios: {
-          primary: Math.round(clampNum(b.ratios?.primary ?? 50, 0, 100)),
-          secondary: Math.round(clampNum(b.ratios?.secondary ?? 30, 0, 100)),
-          tertiary: Math.round(clampNum(b.ratios?.tertiary ?? 20, 0, 100)),
-        },
-        expenses: (Array.isArray(b.expenses) ? b.expenses : []).map((e, i) => ({
-          ...e,
-          id: String(e.id || `exp_${ymKey}_${i}`),
-          tier: validTier(e.tier),
-          category: validCat(e.category),
-          payer: validPayer(e.payer),
-          amountUsd: roundUsd(clampNum(e.amountUsd, 0, 1e11)),
-          paid: Boolean(e.paid),
-        })),
-        ...(b.historicalActual ? { historicalActual: b.historicalActual } : {}),
+        ratios: normalizeRatios(b.ratios),
+        expenses: (Array.isArray(b.expenses) ? b.expenses : [])
+          .filter((e) => e && typeof e === 'object')
+          .map((e, i) => ({
+            ...e,
+            id: sanitizeId(e.id, `exp_${ymKey}_${i}`),
+            tier: validTier(e.tier),
+            category: validCat(e.category),
+            payer: validPayer(e.payer),
+            amountUsd: roundUsd(clampNum(e.amountUsd, 0, 1e11)),
+            paid: Boolean(e.paid),
+            ...(e.sourceType ? { sourceType: e.sourceType === 'debt' ? 'debt' : 'bill' } : {}),
+            ...(e.sourceId ? { sourceId: sanitizeId(e.sourceId, `src_${i}`) } : {}),
+          })),
+        ...(b.historicalActual && typeof b.historicalActual === 'object'
+          ? {
+              historicalActual: {
+                spendUsd: roundUsd(clampNum(b.historicalActual.spendUsd, 0, 1e11)),
+                savingsUsd: roundUsd(clampNum(b.historicalActual.savingsUsd, 0, 1e11)),
+              },
+            }
+          : {}),
       };
     });
     s.monthlyBudgets = cleanBudgets;
 
-    // Ensure every transaction has safe numeric + historical FX lock fields
-    s.transactions = (Array.isArray(rawObj.transactions) ? rawObj.transactions : def.transactions).map((tx, i) => {
-      const origCur = Currency.currencies[tx.originalCurrency] ? tx.originalCurrency : 'USD';
-      const fx = Math.max(1e-6, safeNum(tx.fxRateAtTime, 1));
-      const amtUsd = roundUsd(clampNum(tx.amountUsd, 0, 1e11));
-      const origAmt = Number.isFinite(Number(tx.originalAmount)) ? clampNum(tx.originalAmount, 0, 1e12) : amtUsd;
-      return {
-        ...tx,
-        id: String(tx.id || `tx_migr_${i}`),
-        title: String(tx.title || 'Transaction').slice(0, 120),
-        category: validCat(tx.category),
-        tier: validTier(tx.tier),
-        payer: validPayer(tx.payer),
-        method: PAYMENT_METHODS.includes(tx.method) ? tx.method : 'debit',
-        amountUsd: amtUsd,
-        originalAmount: origAmt,
-        originalCurrency: origCur,
-        fxRateAtTime: fx,
-        comments: Array.isArray(tx.comments) ? tx.comments : [],
-      };
+    const fallbackList = (rawList, defList) =>
+      Array.isArray(rawList) ? rawList : isLegacyOrPartialExisting ? [] : defList;
+
+    // Ensure every transaction has safe numeric + historical FX lock fields + safe IDs/comments
+    s.transactions = fallbackList(rawObj.transactions, def.transactions)
+      .filter((tx) => tx && typeof tx === 'object')
+      .map((tx, i) => {
+        const origCur = Currency.currencies[tx.originalCurrency] ? tx.originalCurrency : 'USD';
+        const fx = Math.max(1e-6, safeNum(tx.fxRateAtTime, 1));
+        const amtUsd = roundUsd(clampNum(tx.amountUsd, 0, 1e11));
+        const origAmt = Number.isFinite(Number(tx.originalAmount)) ? clampNum(tx.originalAmount, 0, 1e12) : amtUsd;
+        const cleanComments = (Array.isArray(tx.comments) ? tx.comments : [])
+          .filter((c) => c && typeof c === 'object')
+          .map((c, ci) => ({
+            id: sanitizeId(c.id, `c_${i}_${ci}`),
+            author: validPayer(c.author),
+            text: String(c.text ?? '').slice(0, 300),
+          }));
+        return {
+          ...tx,
+          id: sanitizeId(tx.id, `tx_migr_${i}`),
+          dateTime: String(tx.dateTime || '').slice(0, 32),
+          title: String(tx.title || 'Transaction').slice(0, 120),
+          category: validCat(tx.category),
+          tier: validTier(tx.tier),
+          payer: validPayer(tx.payer),
+          method: PAYMENT_METHODS.includes(tx.method) ? tx.method : 'debit',
+          amountUsd: amtUsd,
+          originalAmount: origAmt,
+          originalCurrency: origCur,
+          fxRateAtTime: fx,
+          notes: String(tx.notes ?? '').slice(0, 300),
+          approvalStatus: validTxStatus(tx.approvalStatus),
+          isSettlement: Boolean(tx.isSettlement),
+          ...(tx.settlementFrom ? { settlementFrom: tx.settlementFrom === 'partner2' ? 'partner2' : 'partner1' } : {}),
+          ...(tx.settlementTo ? { settlementTo: tx.settlementTo === 'partner2' ? 'partner2' : 'partner1' } : {}),
+          comments: cleanComments,
+        };
+      });
+
+    s.recurringBills = fallbackList(rawObj.recurringBills, def.recurringBills)
+      .filter((b) => b && typeof b === 'object')
+      .map((b, i) => {
+        const paidMonths = {};
+        if (b.paidMonths && typeof b.paidMonths === 'object') {
+          Object.keys(b.paidMonths).forEach((k) => {
+            if (/^\d{4}-\d{2}$/.test(k) && b.paidMonths[k]) paidMonths[k] = true;
+          });
+        }
+        const lastPaid = /^\d{4}-\d{2}$/.test(String(b.lastPaidMonth || '')) ? String(b.lastPaidMonth) : '';
+        if (lastPaid) paidMonths[lastPaid] = true;
+        const paidKeys = Object.keys(paidMonths).sort();
+        const latestPaid = paidKeys.length > 0 ? paidKeys[paidKeys.length - 1] : '';
+
+        const paidTxIds = {};
+        if (b.paidTxIds && typeof b.paidTxIds === 'object') {
+          Object.keys(b.paidTxIds).forEach((k) => {
+            if (/^\d{4}-\d{2}$/.test(k) && b.paidTxIds[k]) {
+              paidTxIds[k] = sanitizeId(b.paidTxIds[k], '');
+            }
+          });
+        }
+
+        return {
+          ...b,
+          id: sanitizeId(b.id, `bill_migr_${i}`),
+          name: String(b.name || 'Bill').slice(0, 90),
+          category: validCat(b.category),
+          tier: validTier(b.tier),
+          payer: validPayer(b.payer),
+          freq: validFreq(b.freq),
+          startMonth: /^\d{4}-\d{2}$/.test(String(b.startMonth || '')) ? String(b.startMonth) : s.month,
+          amountUsd: roundUsd(clampNum(b.amountUsd, 0, 1e11)),
+          dueDay: Math.round(clampNum(b.dueDay ?? 1, 1, 28)),
+          lastPaidMonth: latestPaid,
+          paidMonths,
+          paidTxIds,
+          syncToBudget: b.syncToBudget !== undefined ? Boolean(b.syncToBudget) : true,
+        };
+      });
+
+    s.savingsGoals = fallbackList(rawObj.savingsGoals, def.savingsGoals)
+      .filter((g) => g && typeof g === 'object')
+      .map((g, i) => ({
+        ...g,
+        id: sanitizeId(g.id, `goal_migr_${i}`),
+        name: String(g.name || 'Goal').slice(0, 90),
+        type: GOAL_TYPES.includes(g.type) ? g.type : 'personal',
+        targetUsd: roundUsd(clampNum(g.targetUsd, 0.01, 1e11)),
+        savedUsd: roundUsd(clampNum(g.savedUsd, 0, 1e11)),
+        monthlyContributionUsd: roundUsd(clampNum(g.monthlyContributionUsd, 0, 1e10)),
+        deadline: String(g.deadline || '').slice(0, 20),
+        contributionDay: Math.round(clampNum(g.contributionDay ?? 5, 1, 28)),
+      }));
+
+    s.debts = fallbackList(rawObj.debts, def.debts)
+      .filter((d) => d && typeof d === 'object')
+      .map((d, i) => {
+        const bal = roundUsd(clampNum(d.balanceUsd, 0, 1e11));
+        const orig = Math.max(bal, roundUsd(clampNum(d.originalUsd, 0.01, 1e11)));
+        return {
+          ...d,
+          id: sanitizeId(d.id, `debt_migr_${i}`),
+          name: String(d.name || 'Loan').slice(0, 90),
+          originalUsd: orig,
+          balanceUsd: bal,
+          monthlyInstallmentUsd: roundUsd(clampNum(d.monthlyInstallmentUsd, 0.01, 1e10)),
+          apr: clampNum(d.apr, 0, 100),
+          dueDay: Math.round(clampNum(d.dueDay ?? 15, 1, 28)),
+          syncToBudget: d.syncToBudget !== undefined ? Boolean(d.syncToBudget) : false,
+        };
+      });
+
+    s.approvals = fallbackList(rawObj.approvals, def.approvals)
+      .filter((a) => a && typeof a === 'object')
+      .map((a, i) => ({
+        id: sanitizeId(a.id, `appr_migr_${i}`),
+        title: String(a.title || 'Proposal').slice(0, 100),
+        amountUsd: roundUsd(clampNum(a.amountUsd, 0, 1e11)),
+        tier: validTier(a.tier),
+        proposer: a.proposer === 'partner2' ? 'partner2' : 'partner1',
+        reason: String(a.reason ?? '').slice(0, 300),
+        status: validApprStatus(a.status),
+        createdAt: String(a.createdAt || '').slice(0, 20),
+      }));
+
+    s.commitments = fallbackList(rawObj.commitments, def.commitments)
+      .filter((c) => c && typeof c === 'object')
+      .map((c, i) => ({
+        id: sanitizeId(c.id, `com_migr_${i}`),
+        text: String(c.text ?? '').slice(0, 200),
+      }))
+      .filter((c) => c.text.trim().length > 0);
+
+    const rawReviews = rawObj.reviews && typeof rawObj.reviews === 'object' ? rawObj.reviews : isLegacyOrPartialExisting ? {} : def.reviews;
+    const cleanReviews = {};
+    Object.keys(rawReviews || {}).forEach((k) => {
+      if (/^\d{4}-\d{2}$/.test(k) && typeof rawReviews[k] === 'string') {
+        cleanReviews[k] = rawReviews[k].slice(0, 4000);
+      }
     });
-
-    s.recurringBills = (Array.isArray(rawObj.recurringBills) ? rawObj.recurringBills : def.recurringBills).map((b, i) => ({
-      ...b,
-      id: String(b.id || `bill_migr_${i}`),
-      name: String(b.name || 'Bill').slice(0, 90),
-      category: validCat(b.category),
-      tier: validTier(b.tier),
-      payer: validPayer(b.payer),
-      amountUsd: roundUsd(clampNum(b.amountUsd, 0, 1e11)),
-      dueDay: Math.round(clampNum(b.dueDay ?? 1, 1, 28)),
-      syncToBudget: b.syncToBudget !== undefined ? Boolean(b.syncToBudget) : true,
-    }));
-
-    s.savingsGoals = (Array.isArray(rawObj.savingsGoals) ? rawObj.savingsGoals : def.savingsGoals).map((g, i) => ({
-      ...g,
-      id: String(g.id || `goal_migr_${i}`),
-      name: String(g.name || 'Goal').slice(0, 90),
-      type: GOAL_TYPES.includes(g.type) ? g.type : 'personal',
-      targetUsd: roundUsd(clampNum(g.targetUsd, 1, 1e11)),
-      savedUsd: roundUsd(clampNum(g.savedUsd, 0, 1e11)),
-      monthlyContributionUsd: roundUsd(clampNum(g.monthlyContributionUsd, 0, 1e10)),
-      contributionDay: Math.round(clampNum(g.contributionDay ?? 5, 1, 28)),
-    }));
-
-    s.debts = (Array.isArray(rawObj.debts) ? rawObj.debts : def.debts).map((d, i) => {
-      const bal = roundUsd(clampNum(d.balanceUsd, 0, 1e11));
-      const orig = Math.max(bal, roundUsd(clampNum(d.originalUsd, 1, 1e11)));
-      return {
-        ...d,
-        id: String(d.id || `debt_migr_${i}`),
-        name: String(d.name || 'Loan').slice(0, 90),
-        originalUsd: orig,
-        balanceUsd: bal,
-        monthlyInstallmentUsd: roundUsd(clampNum(d.monthlyInstallmentUsd, 1, 1e10)),
-        apr: clampNum(d.apr, 0, 100),
-        dueDay: Math.round(clampNum(d.dueDay ?? 15, 1, 28)),
-        syncToBudget: d.syncToBudget !== undefined ? Boolean(d.syncToBudget) : false,
-      };
-    });
-
-    s.approvals = Array.isArray(rawObj.approvals) ? rawObj.approvals : def.approvals;
-    s.commitments = Array.isArray(rawObj.commitments) ? rawObj.commitments : def.commitments;
-    s.reviews = rawObj.reviews && typeof rawObj.reviews === 'object' ? rawObj.reviews : def.reviews;
+    s.reviews = cleanReviews;
     return s;
   }
 
   let isFreshUserWithoutStorage = false;
   let lastQuotaToastAt = 0;
+  let lastAutoPushErrorToastAt = 0;
+  let pinErrorTimer = null;
+  let onboardingOpenedForExistingUser = false;
+  let onboardingPrevLang = null;
+  let onboardingPrevCurrency = null;
 
   function loadState() {
     try {
@@ -732,22 +866,35 @@
     Math.min(new Date().getDate(), Analytics.daysInMonth(calYear, calMonthIdx))
   );
 
+  function findNearestSnapshot(targetYm) {
+    const keys = Object.keys(state.monthlyBudgets || {}).filter((k) => /^\d{4}-\d{2}$/.test(k) && k !== targetYm);
+    if (keys.length === 0) return null;
+    const toNum = (ym) => {
+      const [y, m] = ym.split('-').map(Number);
+      return (y || 0) * 12 + ((m || 1) - 1);
+    };
+    const tNum = toNum(targetYm);
+    keys.sort((a, b) => Math.abs(toNum(a) - tNum) - Math.abs(toNum(b) - tNum));
+    return state.monthlyBudgets[keys[0]] || null;
+  }
+
   function ensureActiveSnapshot() {
     if (!state.monthlyBudgets) state.monthlyBudgets = {};
     if (!state.monthlyBudgets[state.month]) {
       const prevYm = Analytics.getPrevMonthStr(state.month, 1);
-      const prevSnap = state.monthlyBudgets[prevYm];
-      if (prevSnap) {
+      const sourceSnap = state.monthlyBudgets[prevYm] || findNearestSnapshot(state.month);
+      if (sourceSnap) {
         state.monthlyBudgets[state.month] = {
-          incomeUsd: { ...prevSnap.incomeUsd },
-          ratios: { ...prevSnap.ratios },
-          expenses: (prevSnap.expenses || []).map((e) => ({ ...e, paid: false })),
+          incomeUsd: { ...sourceSnap.incomeUsd },
+          ratios: { ...sourceSnap.ratios },
+          expenses: (sourceSnap.expenses || []).map((e) => ({ ...e, paid: false })),
         };
       } else {
+        // Truly blank workspace — never inject fake hardcoded demo data
         state.monthlyBudgets[state.month] = {
-          incomeUsd: { partner1: 2800, partner2: 2200, extra: 0 },
+          incomeUsd: { partner1: 0, partner2: 0, extra: 0 },
           ratios: { primary: 50, secondary: 30, tertiary: 20 },
-          expenses: createBaseExpenses().map((e) => ({ ...e, paid: false })),
+          expenses: [],
         };
       }
     }
@@ -787,6 +934,18 @@
           updateSyncStatusUi(status === 'syncing' ? 'syncing' : 'idle');
           if (status === 'conflict' && res?.remoteUpdatedAt) {
             openSyncConflictModal(res.remoteUpdatedAt);
+          } else if (status === 'error' && res?.error) {
+            const now = Date.now();
+            if (now - lastAutoPushErrorToastAt > 15000) {
+              lastAutoPushErrorToastAt = now;
+              if (res.error === 'PASSPHRASE_REQUIRED') {
+                showToast(tr('toasts.syncPassphraseNeeded'), { duration: 4500 });
+              } else if (res.error === 'INVALID_PASSPHRASE') {
+                showToast(tr('toasts.syncInvalidPassphrase'), { duration: 4500 });
+              } else {
+                showToast(tr('toasts.syncAutoPushError', { error: res.error }), { duration: 4500 });
+              }
+            }
           }
         }
       );
@@ -817,7 +976,8 @@
       .replace(/&/g, '&amp;')
       .replace(/</g, '&lt;')
       .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
   }
 
   function getPartnerLabel(which) {
@@ -842,11 +1002,11 @@
 
   function formatMonthsHuman(months) {
     if (!months || months <= 0) return tr('debt.monthsUnit', { n: 0 });
-    if (months >= 600) return '50+ y';
+    if (months >= 600) return tr('debt.overFiftyYears');
     if (months < 12) return tr('debt.monthsUnit', { n: months });
     const y = Math.floor(months / 12);
     const m = months % 12;
-    return m === 0 ? `${y}y` : tr('debt.yearsMonths', { y, m });
+    return m === 0 ? tr('debt.yearsOnly', { y }) : tr('debt.yearsMonths', { y, m });
   }
 
   function showToast(msg, opts = {}) {
@@ -908,7 +1068,7 @@
     return amt;
   }
 
-  function syncBillsAndDebtsIntoActiveMonth(showFeedback = false) {
+  function syncBillsAndDebtsIntoActiveMonth(showFeedback = false, skipSave = false) {
     const snap = ensureActiveSnapshot();
     let touched = 0;
 
@@ -917,6 +1077,7 @@
       if (!bill.syncToBudget) return;
       activeBillIds.add(bill.id);
       const monthlyAmt = monthlyEquivalentUsd(bill);
+      const isPaidThisMonth = Analytics.isBillPaidInMonth(bill, state.month);
       const existing = snap.expenses.find((e) => e.sourceType === 'bill' && e.sourceId === bill.id);
       if (existing) {
         existing.customName = bill.name;
@@ -924,7 +1085,7 @@
         existing.category = bill.category;
         existing.tier = bill.tier || 'primary';
         existing.payer = bill.payer || 'joint';
-        existing.paid = bill.lastPaidMonth === state.month;
+        existing.paid = isPaidThisMonth;
       } else {
         snap.expenses.unshift({
           id: `exp_sync_bill_${bill.id}`,
@@ -934,7 +1095,7 @@
           category: bill.category || 'other',
           amountUsd: monthlyAmt,
           payer: bill.payer || 'joint',
-          paid: bill.lastPaidMonth === state.month,
+          paid: isPaidThisMonth,
           sourceType: 'bill',
           sourceId: bill.id,
         });
@@ -974,7 +1135,7 @@
       return true;
     });
 
-    saveState();
+    if (!skipSave) saveState();
     if (showFeedback) {
       showToast(tr('toasts.syncedBillsDebts', { count: touched, month: state.month }));
     }
@@ -1272,7 +1433,10 @@
 
   function renderNavBadges(m) {
     document.getElementById('navBadgeTx').textContent = String(m.monthTransactions.length);
-    const unpaidBills = (state.recurringBills || []).filter((b) => b.lastPaidMonth !== state.month).length;
+    const [yr, mo] = String(state.month || getCurrentYearMonth()).split('-').map(Number);
+    const unpaidBills = (state.recurringBills || []).filter(
+      (b) => Analytics.isBillDueInMonth(b, yr || new Date().getFullYear(), (mo || 1) - 1) && !Analytics.isBillPaidInMonth(b, state.month)
+    ).length;
     const billsBadge = document.getElementById('navBadgeBills');
     billsBadge.textContent = String(unpaidBills);
     billsBadge.classList.toggle('hidden', unpaidBills === 0);
@@ -1319,7 +1483,8 @@
     const fillEl = document.getElementById('alertMeterFill');
 
     banner.className = 'alert-banner';
-    const pctDisplay = m.totalIncomeUsd > 0 ? m.spentPct.toFixed(1) : '0.0';
+    const pctDisplay =
+      m.totalIncomeUsd > 0 ? m.spentPct.toFixed(1) : m.healthLevel === 'deficit' ? '100+' : '0.0';
     badgeEl.textContent = `${pctDisplay}%`;
     fillEl.style.width = `${Math.min(100, Math.max(0, m.spentPct))}%`;
 
@@ -1378,9 +1543,15 @@
   }
 
   function renderIncomeAndKpis(m) {
-    const s1 = m.totalIncomeUsd > 0 ? Math.round((m.inc1 / m.totalIncomeUsd) * 100) : 0;
-    const s2 = m.totalIncomeUsd > 0 ? Math.round((m.inc2 / m.totalIncomeUsd) * 100) : 0;
-    const s3 = m.totalIncomeUsd > 0 ? Math.max(0, 100 - s1 - s2) : 0;
+    let s1 = 0;
+    let s2 = 0;
+    let s3 = 0;
+    if (m.totalIncomeUsd > 0) {
+      s1 = Math.round((m.inc1 / m.totalIncomeUsd) * 100);
+      s2 = m.incExtra > 0 ? Math.round((m.inc2 / m.totalIncomeUsd) * 100) : 100 - s1;
+      if (s1 + s2 > 100) s2 = Math.max(0, 100 - s1);
+      s3 = Math.max(0, 100 - s1 - s2);
+    }
 
     document.getElementById('partner1Share').textContent = tr('income.shareLabel', { pct: s1 });
     document.getElementById('partner2Share').textContent = tr('income.shareLabel', { pct: s2 });
@@ -1511,17 +1682,21 @@
     const deficitUsd = Math.max(0, -m.remainingUsd);
 
     const segments = [
-      { label: tr('tiers.primary.name'), value: m.plannedUsd.primary, color: 'var(--tier-primary)' },
-      { label: tr('tiers.secondary.name'), value: m.plannedUsd.secondary, color: 'var(--tier-secondary)' },
-      { label: tr('tiers.tertiary.name'), value: m.plannedUsd.tertiary, color: 'var(--tier-tertiary)' },
+      { label: tr('tiers.primary.name'), value: m.plannedUsd.primary, color: 'var(--tier-primary)', drawArc: true },
+      { label: tr('tiers.secondary.name'), value: m.plannedUsd.secondary, color: 'var(--tier-secondary)', drawArc: true },
+      { label: tr('tiers.tertiary.name'), value: m.plannedUsd.tertiary, color: 'var(--tier-tertiary)', drawArc: true },
     ];
-    if (surplusUsd > 0.01) segments.push({ label: tr('chart.unallocated'), value: surplusUsd, color: 'var(--tier-surplus)' });
-    else if (deficitUsd > 0.01) segments.push({ label: tr('chart.deficitLegend'), value: deficitUsd, color: 'var(--danger-accent)' });
+    if (surplusUsd > 0.01) {
+      segments.push({ label: tr('chart.unallocated'), value: surplusUsd, color: 'var(--tier-surplus)', drawArc: true });
+    } else if (deficitUsd > 0.01) {
+      // Deficit is overrun beyond income; show in legend without overlapping >360deg arcs over Primary
+      segments.push({ label: tr('chart.deficitLegend'), value: deficitUsd, color: 'var(--danger-accent)', drawArc: false });
+    }
 
     svgGroup.innerHTML = '';
     let cumulative = 0;
     segments.forEach((seg) => {
-      if (seg.value <= 0) return;
+      if (!seg.drawArc || seg.value <= 0) return;
       const segLen = Math.max(0, (seg.value / totalBase) * circumference);
       const circle = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
       circle.setAttribute('class', 'donut-seg');
@@ -1537,7 +1712,7 @@
 
     if (m.remainingUsd < -0.005) {
       centerLabel.textContent = tr('chart.deficitCenter');
-      centerPct.textContent = `${m.plannedPct.toFixed(0)}%`;
+      centerPct.textContent = m.totalIncomeUsd > 0 ? `${m.plannedPct.toFixed(0)}%` : '100+%';
       centerPct.classList.add('is-deficit');
     } else {
       centerLabel.textContent = tr('chart.spentCenter');
@@ -1547,7 +1722,8 @@
 
     legendEl.innerHTML = segments
       .map((seg) => {
-        const pct = m.totalIncomeUsd > 0 ? ((seg.value / m.totalIncomeUsd) * 100).toFixed(1) : '0.0';
+        const denom = m.totalIncomeUsd > 0 ? m.totalIncomeUsd : m.totalPlannedUsd;
+        const pct = denom > 0 ? ((seg.value / denom) * 100).toFixed(1) : '0.0';
         return `<li class="legend-item"><span class="legend-left"><span class="legend-dot" style="background:${seg.color}"></span><span>${escapeHtml(seg.label)}</span></span><span class="legend-val mono-num">${pct}%</span></li>`;
       })
       .join('');
@@ -1574,10 +1750,10 @@
     document.getElementById('convResultValue').textContent = fmtLocal(converted, to);
     const statusSuffix =
       Currency.liveSource === 'live'
-        ? ' · Live'
+        ? ` · ${tr('converter.sourceLive')}`
         : Currency.liveSource === 'cached'
-        ? ' · Cached'
-        : ' · Static';
+        ? ` · ${tr('converter.sourceCached')}`
+        : ` · ${tr('converter.sourceStatic')}`;
     document.getElementById('convRateLine').textContent =
       tr('converter.rateLine', {
         from,
@@ -1670,7 +1846,7 @@
         const actualColor = d.actualSpendUsd > d.incomeUsd && d.incomeUsd > 0 ? 'var(--danger-accent)' : 'var(--tier-secondary)';
 
         return `
-          <g class="trend-month-group ${isSel ? 'is-active' : ''}" data-trend-ym="${d.ym}">
+          <g class="trend-month-group ${isSel ? 'is-active' : ''}" data-trend-ym="${escapeHtml(d.ym)}">
             <rect class="trend-hover-bg" x="${padL + idx * step + 3}" y="${padT - 6}" width="${step - 6}" height="${plotH + 34}" rx="8" />
             <rect x="${x1}" y="${padT + plotH - hInc}" width="${barW}" height="${Math.max(2, hInc)}" rx="3" fill="var(--tier-primary)" />
             <rect x="${x2}" y="${padT + plotH - hAct}" width="${barW}" height="${Math.max(2, hAct)}" rx="3" fill="${actualColor}" />
@@ -1690,7 +1866,7 @@
 
     const sel = data.find((d) => d.ym === selectedTrendMonth) || data[data.length - 1];
     document.getElementById('trendSummaryBar').innerHTML = `
-      <strong class="mono-num">${escapeHtml(sel.ym)}</strong>
+      <strong class="mono-num no-privacy-blur">${escapeHtml(sel.ym)}</strong>
       <div class="trend-summary-metrics mono-num">
         <span>${escapeHtml(tr('trend.legendIncome'))}: <strong>${escapeHtml(fmt(sel.incomeUsd))}</strong></span>
         <span>${escapeHtml(tr('trend.legendActual'))}: <strong>${escapeHtml(fmt(sel.actualSpendUsd))}</strong></span>
@@ -1778,10 +1954,18 @@
     const lblPct = escapeHtml(tr('expenses.colPct'));
     const lblAmt = escapeHtml(tr('expenses.colAmount'));
     const lblAct = escapeHtml(tr('expenses.colActual'));
+    const sharedCatHint = escapeHtml(tr('expenses.sharedCategoryHint'));
+
+    // Count how many budget rows share the same category so shared categories compare against combined category budget
+    const catRowCounts = {};
+    (m.expenses || []).forEach((it) => {
+      catRowCounts[it.category] = (catRowCounts[it.category] || 0) + 1;
+    });
 
     tbody.innerHTML = items
       .map((item) => {
         const title = escapeHtml(getItemTitle(item));
+        const safeId = escapeHtml(item.id);
         const syncBadge =
           item.sourceType === 'bill'
             ? `<span class="sync-source-pill">${escapeHtml(tr('common.syncedBill'))}</span>`
@@ -1791,11 +1975,14 @@
         const pctOfIncome = m.totalIncomeUsd > 0 ? (item.amountUsd / m.totalIncomeUsd) * 100 : 0;
         const localAmount = Currency.roundForInput(Currency.fromUsd(item.amountUsd, state.currency), state.currency);
         const catActualUsd = m.actualByCategory[item.category] || 0;
+        const catBudgetUsd = (m.plannedByCategory && m.plannedByCategory[item.category]) || item.amountUsd;
+        const isSharedCat = (catRowCounts[item.category] || 0) > 1;
+        const isOverActual = catActualUsd > (isSharedCat ? catBudgetUsd : item.amountUsd) + 0.01;
 
         return `
-          <tr data-id="${item.id}" class="${item.paid ? 'is-paid' : ''}">
+          <tr data-id="${safeId}" class="${item.paid ? 'is-paid' : ''}">
             <td class="col-check">
-              <button type="button" class="paid-checkbox ${item.paid ? 'checked' : ''}" data-action="toggle-paid" aria-label="${item.paid ? tr('expenses.markUnpaid') : tr('expenses.markPaid')}">
+              <button type="button" class="paid-checkbox ${item.paid ? 'checked' : ''}" data-action="toggle-paid" aria-label="${escapeHtml(item.paid ? tr('expenses.markUnpaid') : tr('expenses.markPaid'))}">
                 <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><path d="M20 6 9 17l-5-5" /></svg>
               </button>
             </td>
@@ -1808,7 +1995,7 @@
                 </div>
               </div>
             </td>
-            <td class="td-tier" data-label="${lblTier}"><span class="tier-badge tier-${item.tier}">${escapeHtml(tr(`tiers.${item.tier}.badge`))}</span></td>
+            <td class="td-tier" data-label="${lblTier}"><span class="tier-badge tier-${escapeHtml(item.tier)}">${escapeHtml(tr(`tiers.${item.tier}.badge`))}</span></td>
             <td class="td-payer" data-label="${lblPayer}">
               <select class="payer-select" data-action="change-payer">
                 <option value="joint" ${item.payer === 'joint' ? 'selected' : ''}>${jointLabel}</option>
@@ -1829,10 +2016,13 @@
               </div>
             </td>
             <td class="align-right mono-num td-actual" data-label="${lblAct}">
-              <strong class="${catActualUsd > item.amountUsd + 0.01 ? 'text-danger' : ''}">${escapeHtml(fmt(catActualUsd))}</strong>
+              <div class="td-actual-stack">
+                <strong class="${isOverActual ? 'text-danger' : ''}">${escapeHtml(fmt(catActualUsd))}</strong>
+                ${isSharedCat ? `<span class="item-cat-sub no-privacy-blur">${sharedCatHint}</span>` : ''}
+              </div>
             </td>
             <td class="col-actions">
-              <button type="button" class="delete-btn" data-action="delete-item" aria-label="${tr('expenses.deleteItem')}">${DELETE_ICON}</button>
+              <button type="button" class="delete-btn" data-action="delete-item" aria-label="${escapeHtml(tr('expenses.deleteItem'))}">${DELETE_ICON}</button>
             </td>
           </tr>
         `;
@@ -1845,9 +2035,14 @@
   function updateTableSummaryFooter(items, m) {
     const subtotalUsd = items.reduce((s, it) => s + (Number(it.amountUsd) || 0), 0);
     const subPct = m.totalIncomeUsd > 0 ? (subtotalUsd / m.totalIncomeUsd) * 100 : 0;
-    const seenCats = new Set(items.map((i) => i.category));
     let actualSub = 0;
-    seenCats.forEach((cat) => (actualSub += m.actualByCategory[cat] || 0));
+    if (uiFilters.tier !== 'all' && m.actualByTierAndCategory) {
+      const seenTierCats = new Set(items.map((i) => `${i.tier}:${i.category}`));
+      seenTierCats.forEach((tc) => (actualSub += m.actualByTierAndCategory[tc] || 0));
+    } else {
+      const seenCats = new Set(items.map((i) => i.category));
+      seenCats.forEach((cat) => (actualSub += m.actualByCategory[cat] || 0));
+    }
 
     document.getElementById('expenseSummaryLabel').textContent = tr('expenses.summaryRow', { count: items.length });
     document.getElementById('expenseSummaryPct').textContent = `${subPct.toFixed(1)}%`;
@@ -1916,15 +2111,16 @@
           )
           .join('');
 
+        const safeTxId = escapeHtml(tx.id);
         return `
-          <article class="tx-card ${isPending ? 'is-pending' : ''}" data-tx-id="${tx.id}">
+          <article class="tx-card ${isPending ? 'is-pending' : ''}" data-tx-id="${safeTxId}">
             <div class="tx-main-row">
               <div class="tx-left">
                 <span class="cat-icon-box" aria-hidden="true">${CATEGORY_ICONS[tx.category] || CATEGORY_ICONS.other}</span>
                 <div>
                   <div class="tx-title">${escapeHtml(tx.title)}</div>
                   <div class="tx-meta">
-                    <span class="mono-num">${escapeHtml(dtDisplay)}</span>
+                    <span class="mono-num no-privacy-blur">${escapeHtml(dtDisplay)}</span>
                     <span>·</span>
                     <span>${escapeHtml(tr(`categories.${tx.category}`))}</span>
                     <span>·</span>
@@ -1937,19 +2133,19 @@
               </div>
               <div class="tx-right">
                 ${fxChip}
-                <span class="tier-badge tier-${tx.tier}">${escapeHtml(tr(`tiers.${tx.tier}.badge`))}</span>
+                <span class="tier-badge tier-${escapeHtml(tx.tier)}">${escapeHtml(tr(`tiers.${tx.tier}.badge`))}</span>
                 ${statusChip}
                 ${isPending ? `<button type="button" class="btn-primary btn-sm-h" data-tx-action="approve">${escapeHtml(tr('transactions.approveBtn'))}</button>` : ''}
                 <strong class="tx-amount mono-num">${escapeHtml(amountFormatted)}</strong>
                 <div class="card-icon-actions">
-                  <button type="button" class="edit-btn" data-tx-action="edit" title="${tr('common.edit')}" aria-label="${tr('common.edit')}">${EDIT_ICON}</button>
-                  <button type="button" class="delete-btn" data-tx-action="delete" aria-label="${tr('expenses.deleteItem')}">${DELETE_ICON}</button>
+                  <button type="button" class="edit-btn" data-tx-action="edit" title="${escapeHtml(tr('common.edit'))}" aria-label="${escapeHtml(tr('common.edit'))}">${EDIT_ICON}</button>
+                  <button type="button" class="delete-btn" data-tx-action="delete" aria-label="${escapeHtml(tr('expenses.deleteItem'))}">${DELETE_ICON}</button>
                 </div>
               </div>
             </div>
             <div class="tx-comments-bar">
               ${commentsHtml ? `<div class="tx-comment-list">${commentsHtml}</div>` : ''}
-              <form class="tx-comment-form" data-tx-comment-form="${tx.id}">
+              <form class="tx-comment-form" data-tx-comment-form="${safeTxId}">
                 <input type="text" class="tx-comment-input" maxlength="140" placeholder="${escapeHtml(tr('transactions.addCommentPlaceholder'))}" />
                 <button type="submit" class="btn-ghost btn-sm">${escapeHtml(tr('transactions.postComment'))}</button>
               </form>
@@ -1978,23 +2174,32 @@
     const todayDay = new Date().getDate();
     const isFutureMonth = state.month > currentYm;
     const isPastMonth = state.month < currentYm;
+    const [activeYr, activeMo] = String(state.month || currentYm).split('-').map(Number);
+    const activeYear = activeYr || new Date().getFullYear();
+    const activeMonthIdx = (activeMo || 1) - 1;
     let monthlyTotal = 0;
     let dueSoonCount = 0;
     let paidCount = 0;
+    let dueBillsCount = 0;
 
     bills.forEach((b) => {
       monthlyTotal = roundUsd(monthlyTotal + monthlyEquivalentUsd(b));
-      if (b.lastPaidMonth === state.month) {
+      const dueDays = Analytics.getBillDueDaysInMonth(b, activeYear, activeMonthIdx);
+      const isDueThisMonth = dueDays.length > 0;
+      const isPaid = Analytics.isBillPaidInMonth(b, state.month);
+      if (isDueThisMonth) dueBillsCount += 1;
+      if (isPaid) {
         paidCount += 1;
-      } else if (!isFutureMonth && !isPastMonth) {
-        const diff = (Number(b.dueDay) || 1) - todayDay;
-        if (diff >= 0 && diff <= 7) dueSoonCount += 1;
+      } else if (isDueThisMonth && !isFutureMonth && !isPastMonth) {
+        if (dueDays.some((d) => d - todayDay >= 0 && d - todayDay <= 7)) {
+          dueSoonCount += 1;
+        }
       }
     });
 
     document.getElementById('billKpiTotal').textContent = fmt(monthlyTotal);
     document.getElementById('billKpiDueSoon').textContent = String(dueSoonCount);
-    document.getElementById('billKpiPaid').textContent = `${paidCount} / ${bills.length}`;
+    document.getElementById('billKpiPaid').textContent = `${paidCount} / ${dueBillsCount || bills.length}`;
 
     const billsGrid = document.getElementById('recurringBillsGrid');
     if (bills.length === 0) {
@@ -2007,13 +2212,19 @@
       .slice()
       .sort((a, b) => (Number(a.dueDay) || 1) - (Number(b.dueDay) || 1))
       .map((bill) => {
-        const isPaid = bill.lastPaidMonth === state.month;
-        const diff = (Number(bill.dueDay) || 1) - todayDay;
+        const isPaid = Analytics.isBillPaidInMonth(bill, state.month);
+        const dueDays = Analytics.getBillDueDaysInMonth(bill, activeYear, activeMonthIdx);
+        const isDueThisMonth = dueDays.length > 0;
+        const nextDueDay = dueDays.find((d) => d >= todayDay) ?? dueDays[dueDays.length - 1] ?? (Number(bill.dueDay) || 1);
+        const diff = nextDueDay - todayDay;
         let stateClass = '';
         let badgeHtml = `<span class="status-chip">${escapeHtml(tr('recurring.statusUpcoming'))}</span>`;
         if (isPaid) {
           stateClass = 'is-paid';
           badgeHtml = `<span class="status-chip chip-approved">${escapeHtml(tr('recurring.statusPaid'))}</span>`;
+        } else if (!isDueThisMonth) {
+          stateClass = '';
+          badgeHtml = `<span class="status-chip">${escapeHtml(tr('recurring.statusNotDueMonth'))}</span>`;
         } else if (isFutureMonth) {
           stateClass = '';
           badgeHtml = `<span class="status-chip">${escapeHtml(tr('recurring.statusUpcoming'))}</span>`;
@@ -2035,7 +2246,7 @@
             : 'recurring.freqMonthly';
 
         return `
-          <article class="bill-card ${stateClass}" data-bill-id="${bill.id}">
+          <article class="bill-card ${stateClass}" data-bill-id="${escapeHtml(bill.id)}">
             <div class="bill-top">
               <div class="pva-cat-left">
                 <span class="cat-icon-box" aria-hidden="true">${CATEGORY_ICONS[bill.category] || CATEGORY_ICONS.other}</span>
@@ -2055,8 +2266,8 @@
                 ${escapeHtml(isPaid ? tr('recurring.undoPaidBtn') : tr('recurring.markPaidBtn'))}
               </button>
               <div class="card-icon-actions">
-                <button type="button" class="edit-btn" data-bill-action="edit" title="${tr('common.edit')}" aria-label="${tr('common.edit')}">${EDIT_ICON}</button>
-                <button type="button" class="delete-btn" data-bill-action="delete" aria-label="${tr('expenses.deleteItem')}">${DELETE_ICON}</button>
+                <button type="button" class="edit-btn" data-bill-action="edit" title="${escapeHtml(tr('common.edit'))}" aria-label="${escapeHtml(tr('common.edit'))}">${EDIT_ICON}</button>
+                <button type="button" class="delete-btn" data-bill-action="delete" aria-label="${escapeHtml(tr('expenses.deleteItem'))}">${DELETE_ICON}</button>
               </div>
             </div>
           </article>
@@ -2150,7 +2361,7 @@
           rem <= 0.01 ? tr('goals.goalReached') : etaMonths ? tr('goals.etaLabel', { months: etaMonths }) : `${tr('goals.remainingLabel')}: ${fmt(rem)}`;
 
         return `
-          <article class="goal-card" data-goal-id="${g.id}">
+          <article class="goal-card" data-goal-id="${escapeHtml(g.id)}">
             <div class="goal-head">
               <div>
                 <span class="pill-mono">${escapeHtml(tr(`goals.types.${g.type || 'personal'}`))}</span>
@@ -2164,15 +2375,15 @@
             </div>
             <div class="pva-bar-track"><div class="pva-bar-fill" style="width:${pct}%"></div></div>
             <div class="goal-meta-grid">
-              <span>${escapeHtml(tr('goals.deadlineLabel'))}: <strong class="mono-num">${escapeHtml(g.deadline || '—')}</strong></span>
-              <span>${escapeHtml(fmt(monthly))}/mo</span>
+              <span>${escapeHtml(tr('goals.deadlineLabel'))}: <strong class="mono-num no-privacy-blur">${escapeHtml(g.deadline || '—')}</strong></span>
+              <span>${escapeHtml(fmt(monthly))}${escapeHtml(tr('goals.perMonthSuffix'))}</span>
             </div>
             <div class="item-cat-sub">${escapeHtml(etaText)}</div>
             <div class="goal-foot">
               <button type="button" class="btn-primary btn-sm-h" data-goal-action="contribute">${escapeHtml(tr('goals.contributeBtn'))}</button>
               <div class="card-icon-actions">
-                <button type="button" class="edit-btn" data-goal-action="edit" title="${tr('common.edit')}" aria-label="${tr('common.edit')}">${EDIT_ICON}</button>
-                <button type="button" class="delete-btn" data-goal-action="delete" aria-label="${tr('expenses.deleteItem')}">${DELETE_ICON}</button>
+                <button type="button" class="edit-btn" data-goal-action="edit" title="${escapeHtml(tr('common.edit'))}" aria-label="${escapeHtml(tr('common.edit'))}">${EDIT_ICON}</button>
+                <button type="button" class="delete-btn" data-goal-action="delete" aria-label="${escapeHtml(tr('expenses.deleteItem'))}">${DELETE_ICON}</button>
               </div>
             </div>
           </article>
@@ -2226,12 +2437,18 @@
         const remMonths = Analytics.estimateSingleDebtMonths(bal, d.monthlyInstallmentUsd, d.apr);
         const isPaidOff = bal <= 0.01;
 
+        const remLabel = isPaidOff
+          ? tr('debt.paidOffBadge')
+          : remMonths >= 600
+          ? tr('debt.neverPaidOff')
+          : tr('debt.remainingPeriod', { n: remMonths });
+
         return `
-          <article class="debt-card" data-debt-id="${d.id}">
+          <article class="debt-card" data-debt-id="${escapeHtml(d.id)}">
             <div class="goal-head">
               <div>
                 <h3 class="pva-cat-name">${escapeHtml(d.name)}${d.syncToBudget ? `<span class="sync-source-pill">${escapeHtml(tr('recurring.syncedBadge'))}</span>` : ''}</h3>
-                <div class="item-cat-sub">${escapeHtml(tr('debt.dueLabel', { day: d.dueDay }))} · ${isPaidOff ? escapeHtml(tr('debt.paidOffBadge')) : escapeHtml(tr('debt.remainingPeriod', { n: remMonths }))}</div>
+                <div class="item-cat-sub">${escapeHtml(tr('debt.dueLabel', { day: d.dueDay }))} · ${escapeHtml(remLabel)}</div>
               </div>
               <strong class="mono-num">${paidPct}%</strong>
             </div>
@@ -2246,8 +2463,8 @@
                 ${escapeHtml(isPaidOff ? tr('debt.paidOffBadge') : tr('debt.recordPaymentBtn'))}
               </button>
               <div class="card-icon-actions">
-                <button type="button" class="edit-btn" data-debt-action="edit" title="${tr('common.edit')}" aria-label="${tr('common.edit')}">${EDIT_ICON}</button>
-                <button type="button" class="delete-btn" data-debt-action="delete" aria-label="${tr('expenses.deleteItem')}">${DELETE_ICON}</button>
+                <button type="button" class="edit-btn" data-debt-action="edit" title="${escapeHtml(tr('common.edit'))}" aria-label="${escapeHtml(tr('common.edit'))}">${EDIT_ICON}</button>
+                <button type="button" class="delete-btn" data-debt-action="delete" aria-label="${escapeHtml(tr('expenses.deleteItem'))}">${DELETE_ICON}</button>
               </div>
             </div>
           </article>
@@ -2268,6 +2485,8 @@
     const fs = Analytics.computeFairSplit(state, m, mode);
     const p1Name = getPartnerLabel('partner1');
     const p2Name = getPartnerLabel('partner2');
+    const p1DispPct = Math.round(fs.p1SharePct);
+    const p2DispPct = 100 - p1DispPct;
 
     document.getElementById('fairSplitOverview').innerHTML = `
       <div class="split-box">
@@ -2278,17 +2497,17 @@
       <div class="split-box">
         <span class="split-box-title">${escapeHtml(tr('fairSplit.paidOutOfPocket'))}</span>
         <strong class="split-big-val mono-num">${escapeHtml(fmt(fs.outOfPocketTotalUsd))}</strong>
-        <div class="split-sub-row"><span>${escapeHtml(p1Name)} / ${escapeHtml(p2Name)}</span><strong class="mono-num">${Math.round(fs.p1SharePct)}% / ${Math.round(fs.p2SharePct)}%</strong></div>
+        <div class="split-sub-row"><span>${escapeHtml(p1Name)} / ${escapeHtml(p2Name)}</span><strong class="mono-num">${p1DispPct}% / ${p2DispPct}%</strong></div>
       </div>
       <div class="split-box">
-        <span class="split-box-title"><span>${escapeHtml(p1Name)}</span><span class="pill-mono">${Math.round(fs.p1SharePct)}%</span></span>
+        <span class="split-box-title"><span>${escapeHtml(p1Name)}</span><span class="pill-mono">${p1DispPct}%</span></span>
         <strong class="split-big-val mono-num">${escapeHtml(fmt(fs.p1OutOfPocketUsd))}</strong>
-        <div class="split-sub-row"><span>${escapeHtml(tr('fairSplit.fairShare', { pct: Math.round(fs.p1SharePct) }))}</span><strong class="mono-num">${escapeHtml(fmt(fs.p1FairShareUsd))}</strong></div>
+        <div class="split-sub-row"><span>${escapeHtml(tr('fairSplit.fairShare', { pct: p1DispPct }))}</span><strong class="mono-num">${escapeHtml(fmt(fs.p1FairShareUsd))}</strong></div>
       </div>
       <div class="split-box">
-        <span class="split-box-title"><span>${escapeHtml(p2Name)}</span><span class="pill-mono">${Math.round(fs.p2SharePct)}%</span></span>
+        <span class="split-box-title"><span>${escapeHtml(p2Name)}</span><span class="pill-mono">${p2DispPct}%</span></span>
         <strong class="split-big-val mono-num">${escapeHtml(fmt(fs.p2OutOfPocketUsd))}</strong>
-        <div class="split-sub-row"><span>${escapeHtml(tr('fairSplit.fairShare', { pct: Math.round(fs.p2SharePct) }))}</span><strong class="mono-num">${escapeHtml(fmt(fs.p2FairShareUsd))}</strong></div>
+        <div class="split-sub-row"><span>${escapeHtml(tr('fairSplit.fairShare', { pct: p2DispPct }))}</span><strong class="mono-num">${escapeHtml(fmt(fs.p2FairShareUsd))}</strong></div>
       </div>
     `;
 
@@ -2297,7 +2516,7 @@
       settleEl.classList.remove('is-balanced');
       settleEl.innerHTML = `
         <p>${escapeHtml(tr('fairSplit.transferPrompt', { from: getPartnerLabel(fs.transferFrom), to: getPartnerLabel(fs.transferTo), amount: fmt(fs.transferAmountUsd) }))}</p>
-        <button type="button" class="btn-settle-inv" id="btnSettleFairSplit" data-from="${fs.transferFrom}" data-to="${fs.transferTo}" data-usd="${fs.transferAmountUsd}">
+        <button type="button" class="btn-settle-inv" id="btnSettleFairSplit" data-from="${escapeHtml(fs.transferFrom)}" data-to="${escapeHtml(fs.transferTo)}" data-usd="${escapeHtml(fs.transferAmountUsd)}">
           ${escapeHtml(tr('fairSplit.settleBtn'))}
         </button>
       `;
@@ -2315,7 +2534,7 @@
     const itemsHtml = [];
     flaggedTx.forEach((tx) => {
       itemsHtml.push(`
-        <article class="approval-card is-pending" data-flagged-tx="${tx.id}">
+        <article class="approval-card is-pending" data-flagged-tx="${escapeHtml(tx.id)}">
           <div class="approval-head">
             <div>
               <div class="pva-cat-name">${escapeHtml(tx.title)}</div>
@@ -2337,7 +2556,7 @@
       const badgeCls = a.status === 'approved' ? 'chip-approved' : a.status === 'declined' ? 'chip-overdue' : 'chip-pending';
       const statusText = a.status === 'approved' ? tr('couple.statusApproved') : a.status === 'declined' ? tr('couple.statusDeclined') : tr('couple.statusPending');
       itemsHtml.push(`
-        <article class="approval-card ${isPending ? 'is-pending' : ''}" data-appr-id="${a.id}">
+        <article class="approval-card ${isPending ? 'is-pending' : ''}" data-appr-id="${escapeHtml(a.id)}">
           <div class="approval-head">
             <div>
               <div class="pva-cat-name">${escapeHtml(a.title)}</div>
@@ -2354,7 +2573,7 @@
                    <button type="button" class="btn-ghost btn-sm" data-appr-action="decline">${escapeHtml(tr('couple.btnDecline'))}</button>`
                 : ''
             }
-            <button type="button" class="delete-btn" data-appr-action="delete" aria-label="${tr('expenses.deleteItem')}">${DELETE_ICON}</button>
+            <button type="button" class="delete-btn" data-appr-action="delete" aria-label="${escapeHtml(tr('expenses.deleteItem'))}">${DELETE_ICON}</button>
           </div>
         </article>
       `);
@@ -2366,9 +2585,9 @@
     document.getElementById('commitmentsList').innerHTML = (state.commitments || [])
       .map(
         (c) => `
-        <li class="commitment-item" data-com-id="${c.id}">
+        <li class="commitment-item" data-com-id="${escapeHtml(c.id)}">
           <span>${escapeHtml(c.text)}</span>
-          <button type="button" class="delete-btn" data-com-action="delete" aria-label="${tr('expenses.deleteItem')}">
+          <button type="button" class="delete-btn" data-com-action="delete" aria-label="${escapeHtml(tr('expenses.deleteItem'))}">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6 6 18M6 6l12 12" /></svg>
           </button>
         </li>
@@ -2474,8 +2693,11 @@
   /* ------------------------------------------------------------------------
      Interactive 4-Step Onboarding Wizard Controller
      ------------------------------------------------------------------------ */
-  function openOnboarding(startStep = 1) {
+  function openOnboarding(startStep = 1, isExistingUser = false) {
     closeAllModals();
+    onboardingOpenedForExistingUser = Boolean(isExistingUser);
+    onboardingPrevLang = state.lang;
+    onboardingPrevCurrency = state.currency;
     const curSnap = Analytics.getMonthBudget(state, state.month);
     onbDraft = {
       step: startStep,
@@ -2574,6 +2796,10 @@
 
     const backBtn = document.getElementById('btnOnbBack');
     const nextBtn = document.getElementById('btnOnbNext');
+    const skipBtn = document.getElementById('btnSkipOnboarding');
+    if (skipBtn) {
+      skipBtn.textContent = onboardingOpenedForExistingUser ? tr('onboarding.cancel') : tr('onboarding.skip');
+    }
     backBtn.style.visibility = step === 1 ? 'hidden' : 'visible';
     nextBtn.textContent = step === 4 ? tr('onboarding.finish') : tr('onboarding.next');
 
@@ -2581,6 +2807,17 @@
   }
 
   function skipOnboarding() {
+    // Existing users cancelling re-run setup must NEVER lose their saved household data!
+    if (onboardingOpenedForExistingUser) {
+      if (onboardingPrevLang) state.lang = onboardingPrevLang;
+      if (onboardingPrevCurrency) state.currency = onboardingPrevCurrency;
+      onboardingOpenedForExistingUser = false;
+      closeModalById('onboardingModal');
+      populateCurrencyDropdowns();
+      renderAll();
+      return;
+    }
+
     const keepLang = onbDraft.lang || state.lang;
     const keepCurrency = onbDraft.currency || state.currency;
     const keepTheme = state.theme;
@@ -2597,16 +2834,26 @@
   }
 
   function finishOnboarding() {
+    if (onboardingOpenedForExistingUser) {
+      if (!window.confirm(tr('onboarding.confirmOverwrite'))) return;
+    }
+
     const [pRatio, sRatio, tRatio] = onbDraft.preset.split('-').map(Number);
     const cur = onbDraft.currency || state.currency;
-    const p1Usd = Currency.toUsd(Math.max(0, Number(onbDraft.p1IncomeLocal) || 0), cur);
-    const p2Usd = Currency.toUsd(Math.max(0, Number(onbDraft.p2IncomeLocal) || 0), cur);
+    const keepTheme = state.theme;
+    const keepPrivacy = state.privacyMode;
+    const keepPartner = state.activePartner;
+    const p1Usd = roundUsd(Currency.toUsd(Math.max(0, Number(onbDraft.p1IncomeLocal) || 0), cur));
+    const p2Usd = roundUsd(Currency.toUsd(Math.max(0, Number(onbDraft.p2IncomeLocal) || 0), cur));
     const ym = getCurrentYearMonth();
 
     if (onbDraft.mode === 'demo') {
       state = normalizeState(createDefaultState(), true);
       state.lang = onbDraft.lang;
       state.currency = cur;
+      state.theme = keepTheme;
+      state.privacyMode = keepPrivacy;
+      state.activePartner = keepPartner;
       if (onbDraft.p1Name.trim()) state.partner1Name = onbDraft.p1Name.trim();
       if (onbDraft.p2Name.trim()) state.partner2Name = onbDraft.p2Name.trim();
       state.paydays = {
@@ -2636,7 +2883,9 @@
         {
           lang: onbDraft.lang,
           currency: cur,
-          theme: state.theme,
+          theme: keepTheme,
+          privacyMode: keepPrivacy,
+          activePartner: keepPartner,
           month: ym,
           partner1Name: onbDraft.p1Name.trim() || null,
           partner2Name: onbDraft.p2Name.trim() || null,
@@ -2664,6 +2913,7 @@
       );
     }
 
+    onboardingOpenedForExistingUser = false;
     state.onboardingCompleted = true;
     syncCalendarToStateMonth();
     saveState();
@@ -2761,7 +3011,7 @@
       document.getElementById('btnSaveGoal').textContent = tr('goals.saveBtn');
       const nextYr = new Date();
       nextYr.setFullYear(nextYr.getFullYear() + 1);
-      document.getElementById('goalDeadlineInput').value = nextYr.toISOString().slice(0, 10);
+      document.getElementById('goalDeadlineInput').value = getLocalDateStamp(nextYr);
     }
     openModalById('addGoalModal');
     setTimeout(() => document.getElementById('goalNameInput').focus(), 40);
@@ -2791,15 +3041,24 @@
     setTimeout(() => document.getElementById('debtNameInput').focus(), 40);
   }
 
-  function openSyncModal() {
+  function populateSyncFormFromConfig() {
     const cfg = Sync.getConfig();
-    document.getElementById('syncProviderInput').value = cfg.provider || 'supabase';
-    document.getElementById('syncEndpointInput').value = cfg.endpointUrl || '';
-    document.getElementById('syncApiKeyInput').value = cfg.apiKey || '';
-    document.getElementById('syncRoomInput').value = cfg.roomCode || '';
-    document.getElementById('syncAutoInput').checked = Boolean(cfg.autoSync);
+    const provEl = document.getElementById('syncProviderInput');
+    const epEl = document.getElementById('syncEndpointInput');
+    const keyEl = document.getElementById('syncApiKeyInput');
+    const roomEl = document.getElementById('syncRoomInput');
+    const autoEl = document.getElementById('syncAutoInput');
     const passEl = document.getElementById('syncPassphraseInput');
+    if (provEl) provEl.value = cfg.provider || 'supabase';
+    if (epEl) epEl.value = cfg.endpointUrl || '';
+    if (keyEl) keyEl.value = cfg.apiKey || '';
+    if (roomEl) roomEl.value = cfg.roomCode || '';
+    if (autoEl) autoEl.checked = Boolean(cfg.autoSync);
     if (passEl) passEl.value = Sync.getPassphrase();
+  }
+
+  function openSyncModal() {
+    populateSyncFormFromConfig();
     const pinEl = document.getElementById('pinSetupInput');
     if (pinEl) pinEl.value = '';
     updateSyncStatusUi();
@@ -2849,22 +3108,27 @@
   }
 
   function openSyncConflictModal(remoteUpdatedAt) {
-    let timeText = remoteUpdatedAt || 'just now';
-    try {
-      timeText = new Date(remoteUpdatedAt).toLocaleString(uiLocale(), {
-        month: 'short',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      });
-    } catch (e) {
-      // keep raw
+    let timeText = remoteUpdatedAt || tr('conflictModal.justNow');
+    if (remoteUpdatedAt) {
+      try {
+        const dt = new Date(remoteUpdatedAt);
+        if (!Number.isNaN(dt.getTime())) {
+          timeText = dt.toLocaleString(uiLocale(), {
+            month: 'short',
+            day: 'numeric',
+            hour: '2-digit',
+            minute: '2-digit',
+          });
+        }
+      } catch (e) {
+        // keep raw
+      }
     }
     document.getElementById('conflictDesc').textContent = tr('conflictModal.subtitle', { time: timeText });
     openModalById('syncConflictModal');
   }
 
-  async function executeCloudPush(force = false) {
+  async function executeCloudPush(force = false, saveForm = true) {
     if (inFlight.push) return;
     inFlight.push = true;
     const btnPush = document.getElementById('btnPushCloud');
@@ -2873,7 +3137,7 @@
     if (btnForce) btnForce.disabled = true;
 
     try {
-      saveSyncFormInputs();
+      if (saveForm) saveSyncFormInputs();
       updateSyncStatusUi('syncing');
       const res = await Sync.pushToCloud(state, { force });
       updateSyncStatusUi();
@@ -2897,7 +3161,7 @@
     }
   }
 
-  async function executeCloudPull() {
+  async function executeCloudPull(saveForm = true) {
     if (inFlight.pull) return;
     inFlight.pull = true;
     const btnPull = document.getElementById('btnPullCloud');
@@ -2906,13 +3170,14 @@
     if (btnConfPull) btnConfPull.disabled = true;
 
     try {
-      saveSyncFormInputs();
+      if (saveForm) saveSyncFormInputs();
       updateSyncStatusUi('syncing');
       const res = await Sync.pullFromCloud();
       updateSyncStatusUi();
       if (res.ok && res.state) {
         state = normalizeState(res.state, true);
         state.onboardingCompleted = true;
+        onboardingOpenedForExistingUser = false;
         syncCalendarToStateMonth();
         saveState(true);
         populateCurrencyDropdowns();
@@ -2934,7 +3199,16 @@
     }
   }
 
-  // 4-Digit PIN Lock Overlay Controller
+  // 4-Digit PIN Lock Overlay Controller (with inert background & print lock)
+  function setBackgroundInert(locked) {
+    document.body.classList.toggle('is-pin-locked', locked);
+    document.querySelectorAll('header.topbar, nav.subnav, main.main-content, footer.footer, #fabAddTx').forEach((el) => {
+      el.inert = locked;
+      if (locked) el.setAttribute('aria-hidden', 'true');
+      else el.removeAttribute('aria-hidden');
+    });
+  }
+
   function renderPinDots(isError = false) {
     const dotsWrap = document.getElementById('pinDots');
     if (!dotsWrap) return;
@@ -2947,19 +3221,30 @@
   function openPinLock() {
     if (!Sync.hasPin()) return;
     closeAllModals();
+    clearTimeout(pinErrorTimer);
+    pinErrorTimer = null;
     pinEntry = '';
     const errEl = document.getElementById('pinErrorText');
     if (errEl) errEl.textContent = '';
     renderPinDots(false);
-    document.getElementById('pinLockOverlay')?.classList.remove('hidden');
+    setBackgroundInert(true);
+    const overlay = document.getElementById('pinLockOverlay');
+    overlay?.classList.remove('hidden');
+    const firstKey = overlay?.querySelector('[data-pin-key="1"]');
+    if (firstKey) setTimeout(() => firstKey.focus(), 30);
   }
 
   function closePinLock() {
+    clearTimeout(pinErrorTimer);
+    pinErrorTimer = null;
     pinEntry = '';
+    setBackgroundInert(false);
     document.getElementById('pinLockOverlay')?.classList.add('hidden');
   }
 
   async function handlePinKey(key) {
+    clearTimeout(pinErrorTimer);
+    pinErrorTimer = null;
     const errEl = document.getElementById('pinErrorText');
     if (key === 'clear') {
       pinEntry = '';
@@ -2979,13 +3264,15 @@
     renderPinDots(false);
 
     if (pinEntry.length === 4) {
-      const ok = await Sync.verifyPin(pinEntry);
+      const attempt = pinEntry;
+      const ok = await Sync.verifyPin(attempt);
       if (ok) {
         closePinLock();
       } else {
         renderPinDots(true);
         if (errEl) errEl.textContent = tr('pinLock.wrongPin');
-        setTimeout(() => {
+        pinErrorTimer = setTimeout(() => {
+          pinErrorTimer = null;
           pinEntry = '';
           renderPinDots(false);
         }, 420);
@@ -3047,7 +3334,7 @@
           showToast(tr('toasts.icsExported'));
         },
       },
-      { id: 'act-onb', cat: 'SETUP', label: tr('cmd.actOnboarding'), run: () => openOnboarding(1) },
+      { id: 'act-onb', cat: 'SETUP', label: tr('cmd.actOnboarding'), run: () => openOnboarding(1, true) },
     ];
     if (Sync.hasPin()) {
       items.splice(11, 0, { id: 'act-lock', cat: 'SECURITY', label: tr('cmd.actLockApp'), run: () => openPinLock() });
@@ -3170,11 +3457,18 @@
       ['Total Planned Budget', toLocal(m.totalPlannedUsd)],
       ['Total Actual Spending', toLocal(m.totalActualUsd)],
       [],
-      ['--- MONTHLY BUDGET PLAN ---'],
-      ['Item', 'Category', 'Tier', 'Payer', '% of Income', `Planned (${state.currency})`, `Actual (${state.currency})`, 'Paid'],
+      ['[MONTHLY BUDGET PLAN]'],
+      ['Item', 'Category', 'Tier', 'Payer', '% of Income', `Planned (${state.currency})`, `Category Actual (${state.currency})`, 'Paid'],
     ];
+    const emittedActualCats = new Set();
     m.expenses.forEach((item) => {
       const pct = m.totalIncomeUsd > 0 ? (safeDiv(item.amountUsd, m.totalIncomeUsd, 0) * 100).toFixed(2) : '0.00';
+      // Emit category actual only on the first row per category so SUM() in Excel/Sheets never double-counts
+      let catActualCell = '';
+      if (!emittedActualCats.has(item.category)) {
+        emittedActualCats.add(item.category);
+        catActualCell = toLocal(m.actualByCategory[item.category] || 0);
+      }
       rows.push([
         getItemTitle(item),
         tr(`categories.${item.category}`),
@@ -3182,14 +3476,19 @@
         getPartnerLabel(item.payer),
         `${pct}%`,
         toLocal(item.amountUsd),
-        toLocal(m.actualByCategory[item.category] || 0),
+        catActualCell,
         item.paid ? 'Yes' : 'No',
       ]);
     });
-    rows.push([], ['--- DAILY TRANSACTIONS (FX LOCKED) ---'], ['Date & Time', 'Transaction', 'Category', 'Tier', 'Method', 'Paid By', 'Original Amount', 'Original Currency', 'FX Rate (vs USD)', `Converted (${state.currency})`, 'Notes']);
+    rows.push(
+      [],
+      ['[DAILY TRANSACTIONS (FX LOCKED)]'],
+      ['Date & Time', 'Type', 'Transaction', 'Category', 'Tier', 'Method', 'Paid By', 'Original Amount', 'Original Currency', 'FX Rate (vs USD)', `Converted (${state.currency})`, 'Notes']
+    );
     m.monthTransactions.forEach((tx) => {
       rows.push([
         tx.dateTime,
+        tx.isSettlement ? 'Settlement' : 'Expense',
         tx.title,
         tr(`categories.${tx.category}`),
         tr(`tiers.${tx.tier}.name`),
@@ -3215,7 +3514,7 @@
     document.body.appendChild(a);
     a.click();
     a.remove();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
     showToast(tr('toasts.exportedCsv'));
   }
 
@@ -3282,6 +3581,13 @@
     // Compound Expected Return %/yr Input
     document.getElementById('expectedReturnInput').addEventListener('input', (e) => {
       state.expectedReturnPct = clampNum(e.target.value, 0, 30);
+      saveState();
+      renderLiveAnalytics();
+    });
+    document.getElementById('expectedReturnInput').addEventListener('change', (e) => {
+      const clamped = clampNum(e.target.value, 0, 30);
+      state.expectedReturnPct = clamped;
+      e.target.value = clamped;
       saveState();
       renderLiveAnalytics();
     });
@@ -3382,13 +3688,16 @@
       applyStaticTranslations();
     });
 
-   document.getElementById('btnRefreshRates').addEventListener('click', async () => {
-  const btn = document.getElementById('btnRefreshRates');
-  btn.classList.add('spinning');
-  const res = await refreshConverterLiveRates(true);
-  btn.classList.remove('spinning');
-  renderRateStatus();
-  showToast(res.ok ? tr('toasts.ratesUpdated') : tr('toasts.ratesFailed'));
+    document.getElementById('btnRefreshRates').addEventListener('click', async () => {
+      const btn = document.getElementById('btnRefreshRates');
+      btn.classList.add('spinning');
+      try {
+        const res = await refreshConverterLiveRates(true);
+        renderRateStatus();
+        showToast(res.ok ? tr('toasts.ratesUpdated') : tr('toasts.ratesFailed'));
+      } finally {
+        btn.classList.remove('spinning');
+      }
     });
 
     // PWA Install Button
@@ -3443,10 +3752,10 @@
       showToast(tr('toasts.syncSaved'));
     });
 
-    document.getElementById('btnPushCloud').addEventListener('click', () => executeCloudPush(false));
-    document.getElementById('btnPullCloud').addEventListener('click', () => executeCloudPull());
-    document.getElementById('btnConflictPull').addEventListener('click', () => executeCloudPull());
-    document.getElementById('btnConflictForcePush').addEventListener('click', () => executeCloudPush(true));
+    document.getElementById('btnPushCloud').addEventListener('click', () => executeCloudPush(false, true));
+    document.getElementById('btnPullCloud').addEventListener('click', () => executeCloudPull(true));
+    document.getElementById('btnConflictPull').addEventListener('click', () => executeCloudPull(false));
+    document.getElementById('btnConflictForcePush').addEventListener('click', () => executeCloudPush(true, false));
 
     // 4-Digit App Lock (Local PIN) Setup & Keypad
     document.getElementById('pinSetupForm').addEventListener('submit', async (e) => {
@@ -3522,6 +3831,7 @@
       openModalById('resetOptionsModal');
     });
     document.getElementById('btnConfirmReloadDemo').addEventListener('click', () => {
+      if (!window.confirm(tr('toasts.confirmReset'))) return;
       const keep = {
         lang: state.lang,
         currency: state.currency,
@@ -3539,21 +3849,15 @@
     });
     document.getElementById('btnRerunOnboarding').addEventListener('click', () => {
       closeModalById('resetOptionsModal');
-      openOnboarding(1);
+      openOnboarding(1, true);
     });
 
-    // Monthly Snapshot Switcher + Copy from Last Month
+    // Monthly Snapshot Switcher + Copy from Last Month (with 5s Undo safety)
     document.getElementById('budgetMonthInput').addEventListener('change', (e) => {
       const nextYm = e.target.value || getCurrentYearMonth();
       state.month = nextYm;
-      selectedTrendMonth = nextYm;
       ensureActiveSnapshot();
-      const [y, mo] = nextYm.split('-').map(Number);
-      if (y && mo) {
-        calYear = y;
-        calMonthIdx = mo - 1;
-        calSelectedDate = Analytics.dateKey(calYear, calMonthIdx, 1);
-      }
+      syncCalendarToStateMonth();
       saveState();
       renderAll();
     });
@@ -3565,14 +3869,29 @@
         showToast(tr('toasts.noLastMonth', { prev: prevYm }));
         return;
       }
-      state.monthlyBudgets[state.month] = {
+      const targetMonth = state.month;
+      const previousCurrentSnap = state.monthlyBudgets[targetMonth]
+        ? JSON.parse(JSON.stringify(state.monthlyBudgets[targetMonth]))
+        : null;
+      state.monthlyBudgets[targetMonth] = {
         incomeUsd: { ...prevSnap.incomeUsd },
         ratios: { ...prevSnap.ratios },
         expenses: (prevSnap.expenses || []).map((e) => ({ ...e, paid: false })),
       };
       saveState();
       renderAll();
-      showToast(tr('toasts.copiedLastMonth', { prev: prevYm, curr: state.month }));
+      showToast(tr('toasts.copiedLastMonth', { prev: prevYm, curr: targetMonth }), {
+        onUndo: () => {
+          if (previousCurrentSnap) {
+            state.monthlyBudgets[targetMonth] = previousCurrentSnap;
+          } else {
+            delete state.monthlyBudgets[targetMonth];
+          }
+          saveState();
+          renderAll();
+          showToast(tr('common.restored', { name: targetMonth }));
+        },
+      });
     });
 
     // Sync Bills & Debts into Budget Plan
@@ -3603,12 +3922,16 @@
       renderAll();
     });
     document.getElementById('partner1Payday').addEventListener('change', (e) => {
-      state.paydays.partner1 = Math.max(1, Math.min(28, Number(e.target.value) || 25));
+      const clamped = Math.round(clampNum(e.target.value || 25, 1, 28));
+      state.paydays.partner1 = clamped;
+      e.target.value = clamped;
       saveState();
       renderCalendar();
     });
     document.getElementById('partner2Payday').addEventListener('change', (e) => {
-      state.paydays.partner2 = Math.max(1, Math.min(28, Number(e.target.value) || 28));
+      const clamped = Math.round(clampNum(e.target.value || 28, 1, 28));
+      state.paydays.partner2 = clamped;
+      e.target.value = clamped;
       saveState();
       renderCalendar();
     });
@@ -3780,7 +4103,21 @@
         if (amtEl) amtEl.value = Currency.roundForInput(Currency.fromUsd(item.amountUsd, state.currency), state.currency);
       }
       saveState();
+      const mAfter = Analytics.computeMetrics(state);
       renderLiveAnalytics();
+      // Live-update over-budget highlight on all rows sharing this category
+      const sameCatCount = mAfter.expenses.filter((x) => x.category === item.category).length;
+      const catActual = mAfter.actualByCategory[item.category] || 0;
+      const catBudget = (mAfter.plannedByCategory && mAfter.plannedByCategory[item.category]) || item.amountUsd;
+      document.querySelectorAll('#expenseTableBody tr[data-id]').forEach((row) => {
+        const rowItem = mAfter.expenses.find((x) => x.id === row.dataset.id);
+        if (!rowItem || rowItem.category !== item.category) return;
+        const actualStrong = row.querySelector('.td-actual strong');
+        if (actualStrong) {
+          const limit = sameCatCount > 1 ? catBudget : rowItem.amountUsd;
+          actualStrong.classList.toggle('text-danger', catActual > limit + 0.01);
+        }
+      });
     });
 
     // Transaction Ledger Actions (Approve, Edit, Delete, Comments)
@@ -3853,14 +4190,56 @@
       const bill = state.recurringBills[idx];
 
       if (btn.dataset.billAction === 'toggle-pay') {
-        if (bill.lastPaidMonth === state.month) {
-          bill.lastPaidMonth = '';
+        bill.paidMonths = bill.paidMonths && typeof bill.paidMonths === 'object' ? bill.paidMonths : {};
+        bill.paidTxIds = bill.paidTxIds && typeof bill.paidTxIds === 'object' ? bill.paidTxIds : {};
+        const targetMonth = state.month;
+        const wasPaid = Analytics.isBillPaidInMonth(bill, targetMonth);
+
+        if (wasPaid) {
+          delete bill.paidMonths[targetMonth];
+          const remainingMonths = Object.keys(bill.paidMonths).filter((k) => bill.paidMonths[k]).sort();
+          bill.lastPaidMonth = remainingMonths.length > 0 ? remainingMonths[remainingMonths.length - 1] : '';
+
+          // Remove the auto-logged bill transaction so re-paying never creates duplicate expenses
+          const linkedTxId = bill.paidTxIds[targetMonth];
+          let removedTx = null;
+          let removedTxIdx = -1;
+          if (linkedTxId) {
+            removedTxIdx = state.transactions.findIndex((tItem) => tItem.id === linkedTxId);
+            if (removedTxIdx !== -1) {
+              removedTx = state.transactions.splice(removedTxIdx, 1)[0];
+            }
+            delete bill.paidTxIds[targetMonth];
+          }
+
+          if (bill.syncToBudget) syncBillsAndDebtsIntoActiveMonth(false, true);
+          saveState();
+          renderAll();
+          showToast(tr('toasts.billUnpaid', { name: bill.name }), {
+            onUndo: () => {
+              bill.paidMonths[targetMonth] = true;
+              const allMonths = Object.keys(bill.paidMonths).filter((k) => bill.paidMonths[k]).sort();
+              bill.lastPaidMonth = allMonths[allMonths.length - 1] || targetMonth;
+              if (removedTx) {
+                state.transactions.splice(Math.min(removedTxIdx, state.transactions.length), 0, removedTx);
+                bill.paidTxIds[targetMonth] = removedTx.id;
+              }
+              if (bill.syncToBudget) syncBillsAndDebtsIntoActiveMonth(false, true);
+              saveState();
+              renderAll();
+              showToast(tr('common.restored', { name: bill.name }));
+            },
+          });
         } else {
-          bill.lastPaidMonth = state.month;
+          bill.paidMonths[targetMonth] = true;
+          const allMonths = Object.keys(bill.paidMonths).filter((k) => bill.paidMonths[k]).sort();
+          bill.lastPaidMonth = allMonths[allMonths.length - 1] || targetMonth;
           const rateNow = Currency.getRate('USD', state.currency);
           const origAmt = Currency.roundForInput(Currency.fromUsd(bill.amountUsd, state.currency), state.currency);
+          const newTxId = `tx_bill_${Date.now()}`;
+          bill.paidTxIds[targetMonth] = newTxId;
           state.transactions.unshift({
-            id: `tx_bill_${Date.now()}`,
+            id: newTxId,
             dateTime: getDateTimeForActiveMonth(bill.dueDay),
             title: bill.name,
             category: bill.category,
@@ -3875,24 +4254,24 @@
             approvalStatus: 'approved',
             comments: [],
           });
+          if (bill.syncToBudget) syncBillsAndDebtsIntoActiveMonth(false, true);
+          saveState();
+          renderAll();
           showToast(tr('toasts.billPaid', { name: bill.name }));
         }
-        if (bill.syncToBudget) syncBillsAndDebtsIntoActiveMonth(false);
-        saveState();
-        renderAll();
       } else if (btn.dataset.billAction === 'edit') {
         openBillModal(billId);
       } else if (btn.dataset.billAction === 'delete') {
         const removed = state.recurringBills[idx];
         const name = removed.name;
         state.recurringBills.splice(idx, 1);
-        syncBillsAndDebtsIntoActiveMonth(false);
+        syncBillsAndDebtsIntoActiveMonth(false, true);
         saveState();
         renderAll();
         showToast(tr('toasts.billDeleted', { name }), {
           onUndo: () => {
             state.recurringBills.splice(Math.min(idx, state.recurringBills.length), 0, removed);
-            syncBillsAndDebtsIntoActiveMonth(false);
+            syncBillsAndDebtsIntoActiveMonth(false, true);
             saveState();
             renderAll();
             showToast(tr('common.restored', { name }));
@@ -3928,7 +4307,8 @@
       renderCalendar();
     });
     document.getElementById('btnExportIcs').addEventListener('click', () => {
-      Sync.downloadIcsCalendar(state, makeAnalyticsHelpers());
+      const calYm = `${calYear}-${String(calMonthIdx + 1).padStart(2, '0')}`;
+      Sync.downloadIcsCalendar(state, makeAnalyticsHelpers(), calYm);
       showToast(tr('toasts.icsExported'));
     });
     document.getElementById('calGrid').addEventListener('click', (e) => {
@@ -4074,6 +4454,9 @@
           approvalStatus: 'approved',
           comments: [],
         });
+        if (debt.syncToBudget && debt.balanceUsd <= 0.01) {
+          syncBillsAndDebtsIntoActiveMonth(false, true);
+        }
         saveState();
         renderAll();
         showToast(tr('toasts.debtPaid', { name: debt.name }));
@@ -4083,13 +4466,13 @@
         const removed = state.debts[idx];
         const name = removed.name;
         state.debts.splice(idx, 1);
-        syncBillsAndDebtsIntoActiveMonth(false);
+        syncBillsAndDebtsIntoActiveMonth(false, true);
         saveState();
         renderAll();
         showToast(tr('toasts.debtDeleted', { name }), {
           onUndo: () => {
             state.debts.splice(Math.min(idx, state.debts.length), 0, removed);
-            syncBillsAndDebtsIntoActiveMonth(false);
+            syncBillsAndDebtsIntoActiveMonth(false, true);
             saveState();
             renderAll();
             showToast(tr('common.restored', { name }));
@@ -4118,7 +4501,7 @@
       state.transactions.unshift({
         id: `tx_settle_${Date.now()}`,
         dateTime: getDateTimeForActiveMonth(new Date().getDate()),
-        title: `Fair Split Settlement (${getPartnerLabel(from)} → ${getPartnerLabel(to)})`,
+        title: tr('fairSplit.settlementTitle', { from: getPartnerLabel(from), to: getPartnerLabel(to) }),
         category: 'other',
         tier: 'primary',
         amountUsd: roundUsd(usd),
@@ -4238,6 +4621,10 @@
     document.addEventListener('keydown', (e) => {
       const pinOverlay = document.getElementById('pinLockOverlay');
       if (pinOverlay && !pinOverlay.classList.contains('hidden')) {
+        if ((e.ctrlKey || e.metaKey) && ['p', 'k', 's'].includes(e.key.toLowerCase())) {
+          e.preventDefault();
+          return;
+        }
         if (/^\d$/.test(e.key)) {
           e.preventDefault();
           handlePinKey(e.key);
@@ -4251,14 +4638,6 @@
         return;
       }
 
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        const cmdModal = document.getElementById('cmdPaletteModal');
-        if (cmdModal && !cmdModal.classList.contains('hidden')) closeCmdPalette();
-        else openCmdPalette();
-        return;
-      }
-
       const conflictModal = document.getElementById('syncConflictModal');
       const cmdModal = document.getElementById('cmdPaletteModal');
       const onbModal = document.getElementById('onboardingModal');
@@ -4267,6 +4646,14 @@
       const isCmdOpen = cmdModal && !cmdModal.classList.contains('hidden');
       const isOnbOpen = onbModal && !onbModal.classList.contains('hidden');
       const isSyncOpen = syncModal && !syncModal.classList.contains('hidden');
+
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (isOnbOpen || isConflictOpen) return;
+        if (isCmdOpen) closeCmdPalette();
+        else openCmdPalette();
+        return;
+      }
 
       if (e.key === 'Escape') {
         if (isConflictOpen) {
@@ -4373,6 +4760,7 @@
         const amountUsd = roundUsd(safeDiv(origAmount, fxRateAtTime, 0));
 
         if (existingTx) {
+          const prevAmountUsd = Number(existingTx.amountUsd) || 0;
           existingTx.title = title;
           existingTx.dateTime = document.getElementById('txDateTimeInput').value || existingTx.dateTime;
           existingTx.category = document.getElementById('txCategoryInput').value;
@@ -4384,6 +4772,19 @@
           existingTx.originalCurrency = origCurrency;
           existingTx.fxRateAtTime = fxRateAtTime;
           existingTx.amountUsd = amountUsd;
+          if (existingTx.isSettlement) {
+            if (existingTx.payer === 'partner1' || existingTx.payer === 'partner2') {
+              existingTx.settlementFrom = existingTx.payer;
+              existingTx.settlementTo = existingTx.payer === 'partner1' ? 'partner2' : 'partner1';
+            }
+          } else {
+            const exceedsThreshold = state.approvalThresholdUsd > 0 && amountUsd >= state.approvalThresholdUsd;
+            if (existingTx.approvalStatus !== 'approved') {
+              existingTx.approvalStatus = exceedsThreshold ? 'pending' : 'standard';
+            } else if (exceedsThreshold && amountUsd > prevAmountUsd + 0.01) {
+              existingTx.approvalStatus = 'pending';
+            }
+          }
           showToast(tr('toasts.txUpdated', { name: title }));
         } else {
           const needsApproval = state.approvalThresholdUsd > 0 && amountUsd >= state.approvalThresholdUsd;
@@ -4439,12 +4840,19 @@
         if (b) Object.assign(b, data);
         showToast(tr('toasts.billUpdated', { name }));
       } else {
-        state.recurringBills.push({ id: `bill_${Date.now()}`, ...data, lastPaidMonth: '' });
+        state.recurringBills.push({
+          id: `bill_${Date.now()}`,
+          ...data,
+          startMonth: state.month,
+          lastPaidMonth: '',
+          paidMonths: {},
+          paidTxIds: {},
+        });
         showToast(tr('toasts.billAdded', { name }));
       }
 
       editing.bill = null;
-      syncBillsAndDebtsIntoActiveMonth(false);
+      syncBillsAndDebtsIntoActiveMonth(false, true);
       saveState();
       closeModalById('addBillModal');
       renderAll();
@@ -4458,9 +4866,9 @@
       const data = {
         name,
         type: document.getElementById('goalTypeInput').value,
-        targetUsd: Currency.toUsd(Math.max(1, Number(document.getElementById('goalTargetInput').value) || 1), state.currency),
-        savedUsd: Currency.toUsd(Math.max(0, Number(document.getElementById('goalSavedInput').value) || 0), state.currency),
-        monthlyContributionUsd: Currency.toUsd(Math.max(0, Number(document.getElementById('goalMonthlyInput').value) || 0), state.currency),
+        targetUsd: roundUsd(Currency.toUsd(Math.max(0.01, Number(document.getElementById('goalTargetInput').value) || 1), state.currency)),
+        savedUsd: roundUsd(Currency.toUsd(Math.max(0, Number(document.getElementById('goalSavedInput').value) || 0), state.currency)),
+        monthlyContributionUsd: roundUsd(Currency.toUsd(Math.max(0, Number(document.getElementById('goalMonthlyInput').value) || 0), state.currency)),
         deadline: document.getElementById('goalDeadlineInput').value,
       };
 
@@ -4484,14 +4892,14 @@
       e.preventDefault();
       const name = document.getElementById('debtNameInput').value.trim();
       if (!name) return;
-      const origUsd = Currency.toUsd(Math.max(1, Number(document.getElementById('debtOriginalInput').value) || 1), state.currency);
-      const balUsd = Currency.toUsd(Math.max(0, Number(document.getElementById('debtBalanceInput').value) || 0), state.currency);
+      const origUsd = roundUsd(Currency.toUsd(Math.max(0.01, Number(document.getElementById('debtOriginalInput').value) || 1), state.currency));
+      const balUsd = roundUsd(Currency.toUsd(Math.max(0, Number(document.getElementById('debtBalanceInput').value) || 0), state.currency));
       const data = {
         name,
         originalUsd: Math.max(origUsd, balUsd),
         balanceUsd: balUsd,
-        monthlyInstallmentUsd: Currency.toUsd(Math.max(1, Number(document.getElementById('debtInstallmentInput').value) || 1), state.currency),
-        apr: Math.max(0, Number(document.getElementById('debtAprInput').value) || 0),
+        monthlyInstallmentUsd: roundUsd(Currency.toUsd(Math.max(0.01, Number(document.getElementById('debtInstallmentInput').value) || 1), state.currency)),
+        apr: clampNum(document.getElementById('debtAprInput').value, 0, 100),
         dueDay: Math.max(1, Math.min(28, Number(document.getElementById('debtDueDayInput').value) || 15)),
         syncToBudget: document.getElementById('debtSyncBudgetInput').checked,
       };
@@ -4506,7 +4914,7 @@
       }
 
       editing.debt = null;
-      syncBillsAndDebtsIntoActiveMonth(false);
+      syncBillsAndDebtsIntoActiveMonth(false, true);
       saveState();
       closeModalById('addDebtModal');
       renderAll();
@@ -4520,12 +4928,12 @@
       state.approvals.unshift({
         id: `appr_${Date.now()}`,
         title,
-        amountUsd: Currency.toUsd(Math.max(1, Number(document.getElementById('approvalAmountInput').value) || 1), state.currency),
+        amountUsd: roundUsd(Currency.toUsd(Math.max(0.01, Number(document.getElementById('approvalAmountInput').value) || 1), state.currency)),
         tier: document.getElementById('approvalTierInput').value,
         proposer: document.getElementById('approvalProposerInput').value,
         reason: document.getElementById('approvalReasonInput').value.trim(),
         status: 'pending',
-        createdAt: new Date().toISOString().slice(0, 10),
+        createdAt: getLocalDateStamp(),
       });
       saveState();
       closeModalById('addApprovalModal');
@@ -4554,13 +4962,18 @@
     ensureActiveSnapshot();
     populateCurrencyDropdowns();
     populateDynamicSelects();
+    populateSyncFormFromConfig();
     bindEvents();
 
-    // Handle PWA deep-link hashes (#transactions, #bills, etc.)
-    const hashTab = (location.hash || '').replace('#', '');
-    if (['overview', 'transactions', 'bills', 'goals', 'couple'].includes(hashTab)) {
-      switchTab(hashTab);
-    }
+    // Handle PWA deep-link hashes (#transactions, #bills, etc.) both on initial load and hashchange
+    const applyHashTab = () => {
+      const hashTab = (location.hash || '').replace('#', '');
+      if (['overview', 'transactions', 'bills', 'goals', 'couple'].includes(hashTab)) {
+        switchTab(hashTab);
+      }
+    };
+    applyHashTab();
+    window.addEventListener('hashchange', applyHashTab);
 
     renderAll();
 
@@ -4571,13 +4984,14 @@
 
     // Auto-launch Interactive Onboarding ONLY for genuinely fresh users (empty localStorage)
     if (isFreshUserWithoutStorage && state.onboardingCompleted !== true) {
-      openOnboarding(1);
+      openOnboarding(1, false);
     }
 
     // Cross-tab instant sync
     Sync.initCrossTabSync((externalState) => {
       state = normalizeState(externalState, true);
       syncCalendarToStateMonth();
+      populateCurrencyDropdowns();
       renderAll();
     });
 
@@ -4592,11 +5006,22 @@
 
   document.addEventListener('DOMContentLoaded', init);
 
-  // Safe Real-Time Auto-Pull: only pulls when remote is strictly newer AND no local auto-push is queued
+  // Safe Real-Time Auto-Pull: strictly requires autoSync enabled, prior synced baseline, newer remote & no local edits
   (function setupRealtimeAutoPull() {
     let isPulling = false;
     async function silentPull() {
-      if (isPulling || inFlight.push || inFlight.pull || Sync.hasPendingPush() || !Sync.isConfigured()) return;
+      const cfg = Sync.getConfig();
+      if (
+        isPulling ||
+        inFlight.push ||
+        inFlight.pull ||
+        Sync.hasPendingPush() ||
+        !Sync.isConfigured() ||
+        !cfg.autoSync ||
+        !cfg.lastSyncedAt
+      ) {
+        return;
+      }
       // Never interrupt active typing, open modals, or PIN lock screen
       const tag = document.activeElement && document.activeElement.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -4613,18 +5038,19 @@
         const remoteUpdatedAt = await Sync.fetchRemoteMetadata();
         if (!remoteUpdatedAt) return;
         const lastSyncedAt = Sync.getConfig().lastSyncedAt;
-        if (lastSyncedAt) {
-          const remoteMs = Date.parse(remoteUpdatedAt);
-          const localMs = Date.parse(lastSyncedAt);
-          if (Number.isFinite(remoteMs) && Number.isFinite(localMs) && remoteMs <= localMs + 1000) {
-            return;
-          }
+        if (!lastSyncedAt) return;
+        const remoteMs = Date.parse(remoteUpdatedAt);
+        const localMs = Date.parse(lastSyncedAt);
+        if (Number.isFinite(remoteMs) && Number.isFinite(localMs) && remoteMs <= localMs + 1000) {
+          return;
         }
-        // Re-check pending local edits before applying remote payload
+        // Re-check pending local edits before fetching payload
         if (inFlight.push || Sync.hasPendingPush()) return;
 
-        const res = await Sync.pullFromCloud();
+        // Do not advance lastSyncedAt until we verify no concurrent local edit happened and actually apply state
+        const res = await Sync.pullFromCloud({ commitSyncStamp: false });
         if (res && res.ok && res.state && !inFlight.push && !Sync.hasPendingPush()) {
+          Sync.markSyncedAt(res.updatedAt);
           const nextState = normalizeState(res.state, true);
           if (JSON.stringify(nextState) !== JSON.stringify(state)) {
             state = nextState;
