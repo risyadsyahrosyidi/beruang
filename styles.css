@@ -558,47 +558,6 @@ button, input, select {
   flex: 1;
 }
 
-.alert-indicator {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--bg-subtle);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-  margin-top: 2px;
-}
-
-.alert-dot {
-  width: 9px;
-  height: 9px;
-  border-radius: 50%;
-  background: var(--ok-dot);
-}
-
-.alert-caution .alert-indicator {
-  background: rgba(217, 119, 6, 0.14);
-}
-.alert-caution .alert-dot {
-  background: var(--caution-accent);
-}
-
-.alert-danger .alert-indicator {
-  background: rgba(220, 38, 38, 0.14);
-}
-.alert-danger .alert-dot {
-  background: var(--danger-accent);
-  animation: pulse-alert 1.4s ease-in-out infinite;
-}
-
-.alert-deficit .alert-indicator {
-  background: rgba(239, 68, 68, 0.22);
-}
-.alert-deficit .alert-dot {
-  background: var(--deficit-accent);
-  animation: pulse-alert 1s ease-in-out infinite;
-}
-
 @keyframes pulse-alert {
   0%, 100% {
     transform: scale(1);
@@ -1921,46 +1880,11 @@ button, input, select {
   font-size: 13px;
 }
 
-/* ==========================================================================
-   Row 4: Insights Section
-   ========================================================================== */
-.section-heading {
-  font-size: 13px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.12em;
-  color: var(--text-muted);
-  margin-bottom: 14px;
-}
-
-.insights-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 16px;
-}
-
-.insight-card {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
 .insight-index {
   font-family: var(--font-mono);
   font-size: 11px;
   font-weight: 600;
   color: var(--text-muted);
-}
-
-.insight-title {
-  font-size: 14.5px;
-  font-weight: 700;
-}
-
-.insight-desc {
-  font-size: 13px;
-  color: var(--text-secondary);
-  line-height: 1.6;
 }
 
 /* ==========================================================================
@@ -2181,7 +2105,6 @@ input[type='number'] {
   }
 
   .side-stack,
-  .insights-grid,
   .kpi-grid {
     grid-template-columns: 1fr;
   }
